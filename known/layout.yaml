@@ -1180,6 +1180,33 @@
     }
     return false;
 
+# 2026-12-01 (draft abspos-procent-aspect-ratio, from layout:height:block>img): an absolutely positioned child of a grid
+# with aspect-ratio gets the aspect-ratio height for height: 100%, not the grid's real height (Aspia's hero: a 550 px grid
+# with aspect-ratio 16 / 4, its <picture> 360 px). Runs in Ladybird: such a child clearly shorter than the grid's padding box.
+- id: abspos-percent-height-in-aspect-ratio-grid
+  issue: "draft:abspos-procent-aspect-ratio"
+  text: "an absolutely positioned child of a grid with aspect-ratio gets the aspect-ratio height for height: 100%"
+  prefix: ["layout:", "mobile-layout:", "image-differs"]
+  run_in: ladybird
+  js: |
+    for (const g of document.querySelectorAll('body *')) {
+      const s = getComputedStyle(g);
+      if (!/grid/.test(s.display) || s.aspectRatio === 'auto' || s.position === 'static') continue;
+      const pad = g.getBoundingClientRect().height - parseFloat(s.borderTopWidth) - parseFloat(s.borderBottomWidth);
+      // the height the aspect ratio alone gives ("16 / 4" or "4", possibly after "auto")
+      const m = s.aspectRatio.match(/([\d.]+)(?:\s*\/\s*([\d.]+))?\s*$/);
+      if (!m) continue;
+      const ratioHeight = g.getBoundingClientRect().width / (parseFloat(m[1]) / (parseFloat(m[2]) || 1));
+      for (const c of g.children) {
+        if (getComputedStyle(c).position !== 'absolute') continue;
+        // a child as high as the aspect-ratio height in a grid its content made clearly taller
+        const h = c.getBoundingClientRect().height;
+        if (pad - h > 20 && Math.abs(h - ratioHeight) < 3)
+          return 'grid ' + Math.round(pad) + ' px, absolute child ' + Math.round(h) + ' px (' + String(g.className).slice(0, 30) + ')';
+      }
+    }
+    return false;
+
 # 2026-12-01 (draft col-bredd-tabellbredd, from layout:width:table-row>table-cell): a width on a <col> acts as a minimum,
 # so an auto-layout table grows past its own width (svenskabatregistret.se: TinyMCE's <col style="width: 732px"> in a
 # width: 400px table, 1588 px wide). Runs in Ladybird: an auto-layout table with a fixed CSS width, clearly wider than
