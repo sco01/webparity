@@ -26,6 +26,12 @@
   text: "Paint thread panics: paintable arena read a stale or unused slot (published_frame.rs)"
   prefix: ["crash:published_frame.rs: assertion `left == right` failed: paintable arena read a stale or unused slot"]
 
+# 2026-12-01: -webkit-gradient() (the old WebKit gradient syntax) is not supported; only 2 of 48 sites drew anything
+# with it, the others have a fallback colour (gallery draft webkit-gradient.md, class 4, waits for a visible case).
+- issue: "draft:webkit-gradient"
+  text: "-webkit-gradient() is not supported (the old WebKit gradient syntax); usually a fallback colour"
+  prefix: ["css-dropped:background-image:-webkit-gradient", "css-dropped:background:-webkit-gradient"]
+
 # Background images are fetched for CSS rules that match nothing and for display: none
 - issue: "#14069"
   text: "background images fetched for unmatched rules and display: none"
