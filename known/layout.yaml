@@ -1210,7 +1210,9 @@
       const m = deep(last);
       if (!(m >= 8)) continue;
       const r = p.getBoundingClientRect(), lr = last.getBoundingClientRect();
-      if (r.height <= 0 || Math.abs(r.height - parseFloat(s.minHeight)) > 1 || lr.bottom + m > r.bottom - 1) continue;
+      // the parent is as tall as its min-height and its content (without the margin) ends inside it (2026-12-01:
+      // gradvall.se, content 91 px + a 16 px margin in a 102 px min-height: Chromium drops the margin there too)
+      if (r.height <= 0 || Math.abs(r.height - parseFloat(s.minHeight)) > 1 || lr.bottom > r.bottom - 1) continue;
       // the next box in flow, also when the margin collapses on through ancestors whose last child this is
       const inFlow = k => { const c = getComputedStyle(k); return c.display !== 'none' && c.position !== 'absolute' && c.position !== 'fixed' && c.cssFloat === 'none'; };
       let q = p, next = null;
@@ -1324,7 +1326,11 @@
     for (const br of Array.from(document.querySelectorAll('br')).slice(0, 3000)) {
       let prev = br.previousSibling; while (prev && prev.nodeType === 3 && !prev.nodeValue.trim()) prev = prev.previousSibling;
       if (!prev || prev.nodeName !== 'BR') continue;
-      const r = br.getBoundingClientRect(), p = br.parentElement, pr = p.getBoundingClientRect();
+      // the parent's content box (2026-12-01: reklamation.ndi.se, a full-width float in a body with 20 px padding)
+      const r = br.getBoundingClientRect(), p = br.parentElement, pb = p.getBoundingClientRect(), ps = getComputedStyle(p);
+      const pr = {left: pb.left + parseFloat(ps.borderLeftWidth) + parseFloat(ps.paddingLeft),
+                  right: pb.right - parseFloat(ps.borderRightWidth) - parseFloat(ps.paddingRight)};
+      pr.width = pr.right - pr.left;
       for (const [f, fr] of floats) {
         if (f.contains(br) || fr.top > r.top + 1 || r.top >= fr.bottom - 1) continue;
         if (fr.left <= pr.left + 1 && fr.right >= pr.right - 1) return 'br beside ' + f.tagName.toLowerCase() + ' ' + Math.round(fr.width) + ' px in ' + Math.round(pr.width);
