@@ -118,6 +118,22 @@ def upstream_errors(bundle) -> list[dict]:
     return [e for e in errors if len(browsers[where(e)]) == 1]
 
 
+def page_unreached(bundle) -> str | None:
+    """The proxy's error when it answered the page itself with its own 502 in the reference browser (any error, the
+    name not resolving included): neither browser saw the site, so the visit measures nothing (2026-12-01: during a
+    network outage of several days every page was the proxy's identical 502 in both browsers, and thousands of sites
+    were recorded as clean)."""
+    page = urlsplit(bundle.data.get("url") or "")
+    page_site, page_path = registrable(page.hostname or ""), page.path.rstrip("/")
+    for e in bundle.data.get("proxy_upstream_errors") or []:
+        if "Ladybird" in (e.get("user_agent") or "") or (e.get("method") or "GET") != "GET":
+            continue
+        u = urlsplit(e.get("url") or "")
+        if page_site and registrable(u.hostname or "") == page_site and u.path.rstrip("/") == page_path:
+            return e.get("error") or "error"
+    return None
+
+
 # The server refusing or not answering connections (not a reset stream): it may be limiting connections per address
 REFUSED = re.compile(r"connect call failed|errno 111|errno 110|connection refused", re.I)
 

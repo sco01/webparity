@@ -123,9 +123,23 @@ class Browsers:
         self.session_file.unlink(missing_ok=True)
 
 
+# Hosts that answer from anywhere: if none of them resolves and accepts a connection, the network is down
+NETWORK_CHECK = ("www.wikipedia.org", "www.cloudflare.com", "www.google.com")
+
+
+def network_up(hosts=NETWORK_CHECK, timeout: float = 5.0) -> bool:
+    for host in hosts:
+        try:
+            with socket.create_connection((host, 443), timeout=timeout):
+                return True
+        except OSError:
+            continue
+    return False
+
+
 def run(config: dict, once: bool = False, worker_name: str | None = None) -> int:
     from webparity import visit as visit_mod
-    from webparity.detectors import server_refused, upstream_errors
+    from webparity.detectors import page_unreached, server_refused, upstream_errors
     from webparity.known import Known
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -166,6 +180,32 @@ def run(config: dict, once: bool = False, worker_name: str | None = None) -> int
             handles = browsers.get()
             bundle = visit_mod.visit(site["url"], config, handles, proxy=proxy, known=known)
             browsers.after_visit(bundle)
+            unreached = page_unreached(bundle)
+            if unreached:
+                if not network_up():
+                    # Our own network is down, not the site: nothing is recorded, the claim goes back without using up
+                    # an attempt, and the worker waits
+                    log.error("%s: page not reached (%s) and the network is down; waiting", site["domain"], unreached)
+                    browsers.stop()
+                    db.x(
+                        "UPDATE sites SET status = 'queued', worker = NULL, attempts = MAX(0, attempts - 1)"
+                        " WHERE id = ?",
+                        (site["id"],),
+                    )
+                    time.sleep(300)
+                    continue
+                # The site itself is unreachable: like a failed visit, tried again in six hours, dead after three
+                db.record_visit(site["id"], bundle, worker_name, "unreached", time.time() - started)
+                if site["attempts"] >= 3:
+                    db.finish_site(site["id"], "failed", bundle.id)
+                else:
+                    db.finish_site(site["id"], "queued", bundle.id)
+                    db.rest(site["id"], 6)
+                log.info("%s: page not reached (%s)", site["domain"], unreached)
+                visits += 1
+                if once:
+                    break
+                continue
             lb = bundle.data["browsers"].get("ladybird", {})
             status_text = "partial" if any(isinstance(v, dict) and v.get("error") for v in lb.values()) else "ok"
             db.record_visit(site["id"], bundle, worker_name, status_text, time.time() - started)

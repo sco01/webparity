@@ -325,3 +325,27 @@ def test_a_site_on_a_refusing_server_rests(tmp_path):
     assert db.rest(site["id"], 6) == 2  # a.example and b.example on the same server
     assert db.claim("w1", resolve=servers.get)["domain"] == "c.example"
     assert db.claim("w2", resolve=servers.get) is None
+
+
+def test_page_unreached():
+    from types import SimpleNamespace
+
+    from webparity.detectors import page_unreached
+
+    dns = "[Errno -3] Temporary failure in name resolution"
+    chrome, lb = "Mozilla/5.0 Chrome/156.0.0.0", "Mozilla/5.0 Ladybird/0.1.0 Chrome/153.0.0.0"
+
+    def bundle(*errors, url="https://www.a.example/"):
+        return SimpleNamespace(data={"url": url, "proxy_upstream_errors": list(errors)})
+
+    def err(url, ua=chrome, method="GET"):
+        return {"method": method, "url": url, "error": dns, "user_agent": ua}
+
+    # The page itself in the reference browser (here without www and the trailing slash)
+    assert page_unreached(bundle(err("https://a.example"))) == dns
+    # Only in Ladybird, a third-party host, another page of the site, a POST: the visit still measures something
+    assert page_unreached(bundle(err("https://www.a.example/", lb))) is None
+    assert page_unreached(bundle(err("https://t.example/"))) is None
+    assert page_unreached(bundle(err("https://a.example/x.js"))) is None
+    assert page_unreached(bundle(err("https://a.example/", method="POST"))) is None
+    assert page_unreached(bundle()) is None
