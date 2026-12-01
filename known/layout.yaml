@@ -1180,6 +1180,32 @@
     }
     return false;
 
+# 2026-12-01 (draft max-height-fit-content, from layout:height:block>img): a stretched flex item with max-height:
+# fit-content is clamped to its content as if a child's height: 100% were auto (danishcrown.com's recipe hero, Tailwind's
+# max-h-fit around an h-full <picture>: 543 px instead of 855). Runs in Ladybird: such an item clearly shorter than its
+# row flexbox, with a child that has a percentage height in the page's CSS.
+- id: stretched-flex-item-max-height-fit-content
+  issue: "draft:max-height-fit-content"
+  text: "a stretched flex item with max-height: fit-content ignores a child's percentage height"
+  prefix: ["layout:", "mobile-layout:", "image-differs"]
+  run_in: ladybird
+  js: |
+    const pct = new Set();
+    for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+      const walk = list => { for (const r of list) { if (r.cssRules && !r.selectorText) walk(r.cssRules); else if (r.style && /%$/.test(r.style.height)) pct.add(r.selectorText); } };
+      walk(rs); }
+    const hasPctChild = e => [...e.children].some(c => /%$/.test(c.style.height) || [...pct].some(sel => { try { return c.matches(sel); } catch (x) { return false; } }));
+    for (const e of document.querySelectorAll('body *')) {
+      const s = getComputedStyle(e);
+      if (!/^(fit-content|max-content|min-content)$/.test(s.maxHeight) || !e.parentElement) continue;
+      const p = getComputedStyle(e.parentElement);
+      if (!/flex/.test(p.display) || /column/.test(p.flexDirection) || !/^(normal|stretch)$/.test(p.alignItems) || !/^(auto|normal|stretch)$/.test(s.alignSelf)) continue;
+      const box = e.parentElement.clientHeight - parseFloat(p.paddingTop) - parseFloat(p.paddingBottom);
+      const h = e.getBoundingClientRect().height + parseFloat(s.marginTop) + parseFloat(s.marginBottom);
+      if (box - h > 20 && hasPctChild(e)) return 'item ' + Math.round(h) + ' px in a ' + Math.round(box) + ' px row (' + String(e.className).slice(0, 30) + ')';
+    }
+    return false;
+
 # 2026-12-01 (draft abspos-procent-aspect-ratio, from layout:height:block>img): an absolutely positioned child of a grid
 # with aspect-ratio gets the aspect-ratio height for height: 100%, not the grid's real height (Aspia's hero: a 550 px grid
 # with aspect-ratio 16 / 4, its <picture> 360 px). Runs in Ladybird: such a child clearly shorter than the grid's padding box.
