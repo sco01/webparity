@@ -194,7 +194,11 @@ const MAX = 4000, out = [], REPLACED = /^(IMG|SVG|VIDEO|IFRAME|INPUT|BUTTON|SELE
 // a line-high box where Chromium and Firefox give 0 x 0 (musikisyd's magazine cover, layout:extra), with no visible effect.
 const SKIP = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|LINK|META|HEAD|TITLE|BR|WBR|SOURCE|TRACK|PARAM)$/;
 const CAROUSEL = ['flickity-viewport', 'slick-list', 'swiper-wrapper', 'splide__track', 'owl-stage-outer', 'glide__track', 'carousel-inner', 'slideshow', 'n2-ss-slider-1', 'et_pb_slides', 'uk-slideshow-items', 'uk-slider-items', 'slideshow-container',
-                  'wpmslider-viewport'];
+                  'wpmslider-viewport',
+                  // 2026-12-01 (mobile-layout:extra:block>none≠block, 37 sites, nearly all a different slide shown): flexslider,
+                  // bxSlider, Nivo, LayerSlider, Master Slider, Serious Slider, WOW Slider, and themes' own sliders
+                  'flex-viewport', 'bx-viewport', 'nivoSlider', 'ls-inner', 'ms-container', 'seriousslider-inner', 'wslide-slides',
+                  'carousel-track', 'slider__container', 'gx-slider', 'slider-inner', 'featured-slider'];
 // jQuery Cycle marks the slides, not the viewport (2026-11-22: byggnyheter's header)
 const CAROUSEL_SLIDE = 'cycle-slide';
 const honeypot = b => { const r = b.getBoundingClientRect(); if (r.width > 1 || r.height > 1) return false;
@@ -241,6 +245,7 @@ while (stack.length && out.length < MAX) {
           || CAROUSEL.some(k => e.classList.contains(k))
           || (e.firstElementChild && e.firstElementChild.classList.contains(CAROUSEL_SLIDE))
           || tag === 'RS-SLIDES'  // Slider Revolution's own element (mbwines.se)
+          || tag === 'SR7-CONTENT'  // Slider Revolution 7 (skilltryck.se, styrkelyft.se, 2026-12-01)
           // Divi's gallery in slider mode (lecreadot.se: an auto slider, another image mid-transition in each browser)
           || (e.classList.contains('et_pb_gallery_items') && e.parentElement && e.parentElement.classList.contains('et_pb_slider'))))) continue;
   const counter = {}, children = [];
