@@ -1185,7 +1185,7 @@
 # max-h-fit around an h-full <picture>: 543 px instead of 855). Runs in Ladybird: such an item clearly shorter than its
 # row flexbox, with a child that has a percentage height in the page's CSS.
 - id: stretched-flex-item-max-height-fit-content
-  issue: "draft:max-height-fit-content"
+  issue: "#16752"
   text: "a stretched flex item with max-height: fit-content ignores a child's percentage height"
   prefix: ["layout:", "mobile-layout:", "image-differs"]
   run_in: ladybird
@@ -1210,7 +1210,7 @@
 # with aspect-ratio gets the aspect-ratio height for height: 100%, not the grid's real height (Aspia's hero: a 550 px grid
 # with aspect-ratio 16 / 4, its <picture> 360 px). Runs in Ladybird: such a child clearly shorter than the grid's padding box.
 - id: abspos-percent-height-in-aspect-ratio-grid
-  issue: "draft:abspos-procent-aspect-ratio"
+  issue: "#16751"
   text: "an absolutely positioned child of a grid with aspect-ratio gets the aspect-ratio height for height: 100%"
   prefix: ["layout:", "mobile-layout:", "image-differs"]
   run_in: ladybird
