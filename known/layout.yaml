@@ -1180,6 +1180,54 @@
     }
     return false;
 
+# 2026-12-01 (draft min-height-marginalkollaps, from image-differs): the last child's bottom margin collapses through a
+# parent whose min-height makes it taller than its content (Tekniska verken's sites: .header-wrap { min-height: 7.75em }
+# > a flex row with margin-bottom: 24px, so <main> starts 24 px lower). Runs in Ladybird: such a parent with the next
+# box at least the child's margin below it.
+- id: min-height-parent-collapses-child-bottom-margin
+  issue: "draft:min-height-marginalkollaps"
+  text: "a child's bottom margin collapses through a parent made taller by min-height"
+  prefix: ["layout:", "mobile-layout:", "image-differs"]
+  run_in: ladybird
+  js: |
+    for (const p of document.querySelectorAll('body *')) {
+      const s = getComputedStyle(p);
+      if (s.display !== 'block' || s.height === '0px' || !(parseFloat(s.minHeight) > 0)) continue;
+      if (parseFloat(s.paddingBottom) || parseFloat(s.borderBottomWidth) || s.overflow !== 'visible' || s.position === 'absolute' || s.position === 'fixed' || s.cssFloat !== 'none') continue;
+      const kids = [...p.children].filter(k => { const c = getComputedStyle(k); return c.display !== 'none' && c.position !== 'absolute' && c.position !== 'fixed' && c.cssFloat === 'none'; });
+      const last = kids[kids.length - 1];
+      if (!last) continue;
+      // the child's bottom margin together with the ones that collapse into it from its own last children
+      const deep = e => {
+        const c = getComputedStyle(e);
+        let mb = parseFloat(c.marginBottom) || 0;
+        if (c.display === 'block' && c.height !== '0px' && !(parseFloat(c.minHeight) > 0) && !parseFloat(c.paddingBottom) && !parseFloat(c.borderBottomWidth) && c.overflow === 'visible') {
+          const k = [...e.children].filter(x => { const y = getComputedStyle(x); return y.display !== 'none' && y.position !== 'absolute' && y.position !== 'fixed' && y.cssFloat === 'none'; }).pop();
+          if (k) mb = Math.max(mb, deep(k));
+        }
+        return mb;
+      };
+      const m = deep(last);
+      if (!(m >= 8)) continue;
+      const r = p.getBoundingClientRect(), lr = last.getBoundingClientRect();
+      if (r.height <= 0 || Math.abs(r.height - parseFloat(s.minHeight)) > 1 || lr.bottom + m > r.bottom - 1) continue;
+      // the next box in flow, also when the margin collapses on through ancestors whose last child this is
+      const inFlow = k => { const c = getComputedStyle(k); return c.display !== 'none' && c.position !== 'absolute' && c.position !== 'fixed' && c.cssFloat === 'none'; };
+      let q = p, next = null;
+      while (q && q !== document.body) {
+        for (let n = q.nextElementSibling; n; n = n.nextElementSibling) if (inFlow(n)) { next = n; break; }
+        if (next) break;
+        q = q.parentElement;
+      }
+      if (!next || !q) continue;
+      const qr = q.getBoundingClientRect();
+      // where the next box would start with only the two margins that meet there (largest positive plus most negative)
+      const a = parseFloat(getComputedStyle(q).marginBottom) || 0, b = parseFloat(getComputedStyle(next).marginTop) || 0;
+      const gap = next.getBoundingClientRect().top - qr.bottom - (Math.max(a, b, 0) + Math.min(a, b, 0));
+      if (gap >= m - 1) return 'min-height ' + s.minHeight + ', child margin ' + m + ' px below the parent (' + String(p.className).slice(0, 30) + ')';
+    }
+    return false;
+
 # 2026-12-01 (draft grid-fr-flexkrympning, from layout:width:grid>flex): a grid that is a flex item doesn't shrink in
 # Ladybird when it has justify-content: space-between or space-around, as if the distributed space were part of its
 # minimum size (booked.se's hotel pages: the "Byggnad" facts grid, width: 100% beside a 210px title, stays as wide as
