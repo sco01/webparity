@@ -1215,11 +1215,20 @@
       if (r.height <= 0 || Math.abs(r.height - parseFloat(s.minHeight)) > 1 || lr.bottom > r.bottom - 1) continue;
       // the next box in flow, also when the margin collapses on through ancestors whose last child this is
       const inFlow = k => { const c = getComputedStyle(k); return c.display !== 'none' && c.position !== 'absolute' && c.position !== 'fixed' && c.cssFloat === 'none'; };
-      let q = p, next = null;
+      let q = p, next = null, held = null;
       while (q && q !== document.body) {
         for (let n = q.nextElementSibling; n; n = n.nextElementSibling) if (inFlow(n)) { next = n; break; }
         if (next) break;
+        // an ancestor with bottom padding or border keeps the margin inside it (2026-12-01: the sorteringsguide pages,
+        // header { padding-bottom: 16px } grows by the 24 px margin)
+        const a = q.parentElement, as = a && getComputedStyle(a);
+        if (as && (parseFloat(as.paddingBottom) || parseFloat(as.borderBottomWidth))) { held = a; break; }
         q = q.parentElement;
+      }
+      if (held) {
+        const hs = getComputedStyle(held), hb = held.getBoundingClientRect().bottom - parseFloat(hs.paddingBottom) - parseFloat(hs.borderBottomWidth);
+        if (hb - q.getBoundingClientRect().bottom >= m - 1) return 'min-height ' + s.minHeight + ', child margin ' + m + ' px kept in ' + held.tagName.toLowerCase() + ' (' + String(p.className).slice(0, 30) + ')';
+        continue;
       }
       if (!next || !q) continue;
       const qr = q.getBoundingClientRect();
