@@ -294,6 +294,25 @@
     }
     return false;
 
+# 2026-12-01: not a Ladybird bug. A fundraising platform's "Kopiera länk" (copy link) button keeps its d-none class
+# unless navigator.permissions.query({name: "clipboard-write"}) resolves - a Chromium-only permission name; Ladybird and
+# Firefox reject it (TypeError), so the button stays hidden (insamling.unicef.se, insamling.gladjelaker.se and other
+# insamling.* sites; before this, site exceptions one domain at a time). Runs in Ladybird: the query rejects and a hidden
+# .d-none element says copy link.
+- id: clipboard-write-permission-chromium-only
+  issue: "not-a-bug:clipboard-write-permission"
+  text: "a copy-link button is shown only when the Chromium-only clipboard-write permission resolves (Firefox hides it too)"
+  prefix: ["layout:missing:", "mobile-layout:missing:"]
+  run_in: ladybird
+  async: true
+  js: |
+    setTimeout(() => done(false), 5000);
+    const hidden = () => [...document.querySelectorAll('.d-none')].find(e => /kopiera länk|copy link/i.test(e.textContent));
+    navigator.permissions.query({name: 'clipboard-write'}).then(() => done(false), () => {
+      const e = hidden();
+      done(e ? 'clipboard-write rejected; hidden ' + e.textContent.trim().slice(0, 30) : false);
+    });
+
 # 2026-11-26: a measurement difference. Chromium under WebDriver has geolocation granted, Ladybird and Firefox ask
 # (permission state "prompt"), so a booking page's "find near me" button says "geolocation is disabled in your browser"
 # in Ladybird and Firefox and is taller. Runs in the reference browser: geolocation granted and a visible element whose
