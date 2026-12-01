@@ -1185,7 +1185,7 @@
 # > a flex row with margin-bottom: 24px, so <main> starts 24 px lower). Runs in Ladybird: such a parent with the next
 # box at least the child's margin below it.
 - id: min-height-parent-collapses-child-bottom-margin
-  issue: "draft:min-height-marginalkollaps"
+  issue: "#16732"
   text: "a child's bottom margin collapses through a parent made taller by min-height"
   prefix: ["layout:", "mobile-layout:", "image-differs"]
   run_in: ladybird
