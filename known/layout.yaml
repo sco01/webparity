@@ -1185,7 +1185,7 @@
 # minimum size (booked.se's hotel pages: the "Byggnad" facts grid, width: 100% beside a 210px title, stays as wide as
 # the row). Runs in Ladybird: such a grid in a row flexbox that sticks out past the flexbox's content box.
 - id: grid-flex-item-distributed-justify-no-shrink
-  issue: "draft:grid-fr-flexkrympning"
+  issue: "#16725"
   text: "a grid flex item with justify-content: space-between/space-around doesn't shrink"
   prefix: ["layout:", "mobile-layout:", "image-differs", "overflow", "mobile-overflow"]
   run_in: ladybird
