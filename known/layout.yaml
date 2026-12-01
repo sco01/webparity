@@ -1180,6 +1180,26 @@
     }
     return false;
 
+# 2026-12-01 (draft col-bredd-tabellbredd, from layout:width:table-row>table-cell): a width on a <col> acts as a minimum,
+# so an auto-layout table grows past its own width (svenskabatregistret.se: TinyMCE's <col style="width: 732px"> in a
+# width: 400px table, 1588 px wide). Runs in Ladybird: an auto-layout table with a fixed CSS width, clearly wider than
+# that, with a <col> that has a width.
+- id: col-width-overrides-table-width
+  issue: "draft:col-bredd-tabellbredd"
+  text: "a width on a <col> acts as a minimum, so an auto-layout table grows past its own width"
+  prefix: ["layout:", "mobile-layout:", "image-differs", "overflow", "mobile-overflow"]
+  run_in: ladybird
+  js: |
+    for (const t of document.querySelectorAll('table')) {
+      const s = getComputedStyle(t);
+      if (s.tableLayout !== 'auto' || !/^\d+(\.\d+)?px$/.test(t.style.width || '')) continue;
+      const cols = [...t.querySelectorAll('col')].filter(c => c.getAttribute('width') || (c.style.width && c.style.width !== 'auto'));
+      if (!cols.length) continue;
+      const want = parseFloat(t.style.width), got = t.getBoundingClientRect().width;
+      if (got - want > 20) return 'table ' + Math.round(got) + ' px with width ' + Math.round(want) + ' px and ' + cols.length + ' <col> widths';
+    }
+    return false;
+
 # 2026-12-01 (draft min-height-marginalkollaps, from image-differs): the last child's bottom margin collapses through a
 # parent whose min-height makes it taller than its content (Tekniska verken's sites: .header-wrap { min-height: 7.75em }
 # > a flex row with margin-bottom: 24px, so <main> starts 24 px lower). Runs in Ladybird: such a parent with the next
