@@ -201,7 +201,11 @@ const CAROUSEL = ['flickity-viewport', 'slick-list', 'swiper-wrapper', 'splide__
                   // 2026-12-01 (mobile-layout:extra:block>none≠block, 37 sites, nearly all a different slide shown): flexslider,
                   // bxSlider, Nivo, LayerSlider, Master Slider, Serious Slider, WOW Slider, and themes' own sliders
                   'flex-viewport', 'bx-viewport', 'nivoSlider', 'ls-inner', 'ms-container', 'seriousslider-inner', 'wslide-slides',
-                  'carousel-track', 'slider__container', 'gx-slider', 'slider-inner', 'featured-slider'];
+                  'carousel-track', 'slider__container', 'gx-slider', 'slider-inner', 'featured-slider',
+                  // (mobile-layout:missing:block>block≠none, the same carousels the other way round) Avada's Fusion
+                  // Slider, Unslider, Muse's slideshow, Beaver Builder's slideshow, rotating banners and top bars
+                  'tfs-slider', 'unslider', 'SlideShowContentPanel', 'fl-slideshow-content', 'homepage-rotating-banner-set',
+                  'rotate-top-bar'];
 // jQuery Cycle marks the slides, not the viewport (2026-11-22: byggnyheter's header)
 const CAROUSEL_SLIDE = 'cycle-slide';
 const honeypot = b => { const r = b.getBoundingClientRect(); if (r.width > 1 || r.height > 1) return false;
