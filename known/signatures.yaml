@@ -20,6 +20,12 @@
   text: "-webkit-column-break-inside is a Chromium/Safari-only alias of break-inside (Firefox drops it too)"
   prefix: ["css-dropped:break-inside:"]
 
+# 2026-12-01: the Paint thread reads a reused slot of the paintable arena while recording a frame (blog.documentfoundation.org,
+# two fixed elements hidden on ready while a spinner animates)
+- issue: "#16721"
+  text: "Paint thread panics: paintable arena read a stale or unused slot (published_frame.rs)"
+  prefix: ["crash:published_frame.rs: assertion `left == right` failed: paintable arena read a stale or unused slot"]
+
 # Background images are fetched for CSS rules that match nothing and for display: none
 - issue: "#14069"
   text: "background images fetched for unmatched rules and display: none"
