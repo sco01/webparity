@@ -1180,6 +1180,27 @@
     }
     return false;
 
+# 2026-12-01 (draft grid-fr-flexkrympning, from layout:width:grid>flex): a grid that is a flex item doesn't shrink in
+# Ladybird when it has justify-content: space-between or space-around, as if the distributed space were part of its
+# minimum size (booked.se's hotel pages: the "Byggnad" facts grid, width: 100% beside a 210px title, stays as wide as
+# the row). Runs in Ladybird: such a grid in a row flexbox that sticks out past the flexbox's content box.
+- id: grid-flex-item-distributed-justify-no-shrink
+  issue: "draft:grid-fr-flexkrympning"
+  text: "a grid flex item with justify-content: space-between/space-around doesn't shrink"
+  prefix: ["layout:", "mobile-layout:", "image-differs", "overflow", "mobile-overflow"]
+  run_in: ladybird
+  js: |
+    for (const g of document.querySelectorAll('body *')) {
+      const s = getComputedStyle(g);
+      if (s.display !== 'grid' || !/space-(between|around)/.test(s.justifyContent) || !g.parentElement) continue;
+      const p = getComputedStyle(g.parentElement);
+      if (!/flex/.test(p.display) || /column/.test(p.flexDirection) || p.flexWrap !== 'nowrap') continue;
+      const pr = g.parentElement.getBoundingClientRect(), r = g.getBoundingClientRect();
+      const right = pr.right - parseFloat(p.paddingRight) - parseFloat(p.borderRightWidth);
+      if (r.right - right > 20) return 'grid ' + Math.round(r.width) + ' px, ' + Math.round(r.right - right) + ' px past its flexbox (' + String(g.className).slice(0, 30) + ')';
+    }
+    return false;
+
 # 2026-11-24 (draft grid-tom-marginal, from image-differs): a grid item clamped by max-height contributes only the
 # max-height to its row in Ladybird, without margins and borders (Wix's horizontal line: height 5px, max-height 5px,
 # border-top and grid margins; danscentrumstockholm.se 40 px). Runs in Ladybird: a grid item with vertical margins whose
