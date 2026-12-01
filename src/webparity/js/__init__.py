@@ -171,7 +171,10 @@ return {title: document.title.slice(0, 80), url: location.href.slice(0, 300), co
         objects_without_data: Array.from(document.querySelectorAll('object')).filter(o => !(o.getAttribute('data') || '').trim() && o.children.length).length,
         // Scripts and stylesheets as elements in the final DOM (2026-11-21): missing-resources ignores what Chromium's preload
         // scanner fetched but the page then removed (consent scripts)
-        dom_resources: Array.from(new Set(Array.from(document.querySelectorAll('script[src], link[href]')).map(e => e.src || e.href).filter(u => /^https?:/.test(u)))).slice(0, 400),
+        // Not scripts a consent manager blocked with a non-JS type (2026-12-01: OneTrust's text/plain HubSpot scripts on
+        // manpowergroup.se - Chromium's preload scanner fetches them from the source before the type changes, but no
+        // browser runs them, so they are no missing resources)
+        dom_resources: Array.from(new Set(Array.from(document.querySelectorAll('script[src], link[href]')).filter(e => e.tagName !== 'SCRIPT' || !e.type || /^(module|(text|application)\/(x-)?(java|ecma)script)$/i.test(e.type.trim())).map(e => e.src || e.href).filter(u => /^https?:/.test(u)))).slice(0, 400),
         // Hosts the top document itself fetched scripts from (2026-11-21: a weather widget in an iframe loads Bootstrap from a CDN
         // without jQuery - the exception has the CDN's host, not the iframe's, and was counted as the page's own)
         top_script_hosts: Array.from(new Set(performance.getEntriesByType('resource').filter(e => e.initiatorType === 'script').map(e => { try { return new URL(e.name).hostname; } catch (e) { return ''; } }).concat(Array.from(document.scripts).map(s => { try { return s.src ? new URL(s.src).hostname : ''; } catch (e) { return ''; } })).filter(Boolean))).slice(0, 200),

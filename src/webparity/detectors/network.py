@@ -22,7 +22,9 @@ Signatures (error unless marked info):
   timing): scripts and stylesheets from the site that only the reference fetched, not via <link> (prefetch/preload),
   only those still in the reference's final DOM, and not Elementor's lightbox/dialog/share-link (a tracking pixel's scan
   of global objects loads them through a getter in Chromium only, 2026-11-16 and 2026-11-21), nor scripts the reference
-  first prefetched through <link rel=prefetch> (Next.js loads a route's chunks once its prefetch has loaded).
+  first prefetched through <link rel=prefetch> (Next.js loads a route's chunks once its prefetch has loaded), nor
+  scripts with a non-JS type in the reference's DOM (a consent manager's blocked scripts, fetched by Chromium's preload
+  scanner only, 2026-12-01).
 - ``network-loop:<file type>``: the top document fetched the same address at least 50 times (200 when the reference's
   buffer was full) and the reference at most 5 times (#14392: a stylesheet importing itself). Counted from Resource
   Timing, which is per document (an iframe each fetching a player stylesheet once is no loop).
