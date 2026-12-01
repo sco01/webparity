@@ -228,7 +228,9 @@ class Known:
                 continue
             if e.log:
                 if log_text is None:
-                    log_text = (bundle.read_file("ladybird.log") or b"").decode("utf-8", "replace")
+                    from webparity.ladybird_log import old_process_names
+
+                    log_text = old_process_names((bundle.read_file("ladybird.log") or b"").decode("utf-8", "replace"))
                 m = re.search(e.log, log_text)
                 result = m.group(0)[:120] if m else None
             else:

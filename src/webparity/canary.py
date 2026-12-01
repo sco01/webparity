@@ -338,7 +338,7 @@ def crash_newest_webcontent() -> bool:
     for pid in filter(str.isdigit, os.listdir("/proc")):
         try:
             with open(f"/proc/{pid}/comm") as f:
-                if f.read().strip() != "WebContent":
+                if f.read().strip() not in ("WebContent", "ladybird-render"):  # renamed 2026-11-27
                     continue
             with open(f"/proc/{pid}/stat") as f:
                 start = int(f.read().rsplit(")", 1)[1].split()[19])

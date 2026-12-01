@@ -140,7 +140,7 @@ def renderer_pids(browser: str) -> list[str]:
         if not pid.isdigit():
             continue
         if browser == "ladybird":
-            if _read(f"/proc/{pid}/comm").strip() == "WebContent":
+            if _read(f"/proc/{pid}/comm").strip() in ("WebContent", "ladybird-render"):
                 out.append(pid)
             continue
         cmdline = _read(f"/proc/{pid}/cmdline").replace("\0", " ")

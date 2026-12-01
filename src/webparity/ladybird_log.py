@@ -37,6 +37,30 @@ OUT_OF_MEMORY = "out-of-memory"
 # from other processes come from cross-site iframes (2026-11-22, reCAPTCHA's anchor frame on www.gstatic.com scripts)
 TOP_MARKER = "@@webparity-top@@"
 PROCESS = re.compile(r"\bWebContent\((\d+)\)")
+# Ladybird's executables and process names got a shared ladybird- prefix (2026-11-27, 2d58a932e59 and a45fde39450):
+# WebContent is ladybird-render and so on, in the log and in crash reports. The log and the reports are read with the
+# old names, so signatures (crash:WebContent:SIGSEGV), known entries and candidates stay the same across the rename.
+EXECUTABLE_NAMES = {
+    "ladybird-render": "WebContent",
+    "ladybird-net": "RequestServer",
+    "ladybird-image": "ImageDecoder",
+    "ladybird-gpu": "Compositor",
+    "ladybird-hub": "Hub",
+    "ladybird-audio": "AudioServer",
+    "ladybird-media": "MediaServer",
+    "ladybird-video": "VideoDecoderServer",
+    "ladybird-webrtc": "WebRTCClient",
+    "ladybird-camera": "CameraServer",
+    "ladybird-probe": "SystemProbe",
+    "ladybird-reaper": "ProcessReaper",
+    "ladybird-driver": "WebDriver",
+}
+_EXECUTABLE = re.compile(r"\b(" + "|".join(map(re.escape, EXECUTABLE_NAMES)) + r")\b(?!-)")
+
+
+def old_process_names(text: str) -> str:
+    """The text with Ladybird's process names as before the ladybird- prefix (WebContent, not ladybird-render)."""
+    return _EXECUTABLE.sub(lambda m: EXECUTABLE_NAMES[m.group(1)], text)
 
 
 def _norm(line: str) -> str:
@@ -153,7 +177,7 @@ def parse_crash_report(text: str, name: str = "") -> dict:
     """A Ladybird crash report: process, signal (Termination signal, else Captured signal), whether it is a VERIFY."""
     fields = dict(re.findall(r"^([A-Z][\w ]+): (.*)$", text[:4000], re.M))
     return {
-        "process": fields.get("Process", "?"),
+        "process": old_process_names(fields.get("Process", "?")),
         "signal": fields.get("Termination signal") or fields.get("Captured signal") or "?",
         "commit": fields.get("Git commit"),
         "file": name,
@@ -199,7 +223,7 @@ def _text(bundle, limit: int | None = None) -> str:
     raw = bundle.read_file("ladybird.log") or b""
     if limit is not None:
         raw = raw[: max(0, limit)]
-    return raw.decode("utf-8", "replace")
+    return old_process_names(raw.decode("utf-8", "replace"))
 
 
 def for_bundle(bundle) -> dict:

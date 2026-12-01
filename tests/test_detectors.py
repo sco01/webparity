@@ -349,3 +349,19 @@ def test_page_unreached():
     assert page_unreached(bundle(err("https://a.example/x.js"))) is None
     assert page_unreached(bundle(err("https://a.example/", method="POST"))) is None
     assert page_unreached(bundle()) is None
+
+
+def test_old_process_names():
+    from webparity.ladybird_log import old_process_names, parse_crash_report
+
+    line = (
+        "1375254.650 ladybird-render(1115927): Unhandled JavaScript exception; ladybird-net(12): x; ladybird-driver(3)"
+    )
+    assert old_process_names(line) == (
+        "1375254.650 WebContent(1115927): Unhandled JavaScript exception; RequestServer(12): x; WebDriver(3)"
+    )
+    # Before the rename, and words that only start the same, are left alone
+    assert old_process_names("WebContent(1): see ladybird-rendering and ladybird-net-x") == (
+        "WebContent(1): see ladybird-rendering and ladybird-net-x"
+    )
+    assert parse_crash_report("Process: ladybird-render\nTermination signal: SIGSEGV\n")["process"] == "WebContent"

@@ -9,7 +9,12 @@
 # this container's PID namespace) the WebDriver is stopped, the profile emptied (cookies, storage, HSTS, the HTTP cache;
 # the crash reports stay) and the WebDriver started again. profile-generation changes with every start.
 set -eu
-if [ ! -x "$LADYBIRD_BUILD/bin/WebDriver" ]; then
+# The WebDriver is bin/ladybird-driver since Ladybird's executables got a shared ladybird- prefix (2026-11-27,
+# 2d58a932e59); before that bin/WebDriver. A build directory updated across the rename still has the old file, so the
+# new name comes first.
+DRIVER="$LADYBIRD_BUILD/bin/ladybird-driver"
+[ -x "$DRIVER" ] || DRIVER="$LADYBIRD_BUILD/bin/WebDriver"
+if [ ! -x "$DRIVER" ]; then
   echo "no Ladybird build at $LADYBIRD_BUILD (mount Ladybird's Build/release there, at the path it was built at)" >&2
   exit 1
 fi
@@ -45,7 +50,7 @@ while :; do
   clean_profile
   reset=0
   echo "=== WebDriver start $(date '+%F %T')" >> "$RUN/webdriver.log"
-  setsid "$LADYBIRD_BUILD/bin/WebDriver" --headless --port "$LADYBIRD_WEBDRIVER_PORT" --profile-path="$RUN/profile" \
+  setsid "$DRIVER" --headless --port "$LADYBIRD_WEBDRIVER_PORT" --profile-path="$RUN/profile" \
     $CERT_ARG >> "$RUN/webdriver.log" 2>&1 &
   child=$!
   date +%s%N > "$RUN/profile-generation.tmp" && mv "$RUN/profile-generation.tmp" "$RUN/profile-generation"
