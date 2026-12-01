@@ -1185,7 +1185,7 @@
 # width: 400px table, 1588 px wide). Runs in Ladybird: an auto-layout table with a fixed CSS width, clearly wider than
 # that, with a <col> that has a width.
 - id: col-width-overrides-table-width
-  issue: "draft:col-bredd-tabellbredd"
+  issue: "#16743"
   text: "a width on a <col> acts as a minimum, so an auto-layout table grows past its own width"
   prefix: ["layout:", "mobile-layout:", "image-differs", "overflow", "mobile-overflow"]
   run_in: ladybird
