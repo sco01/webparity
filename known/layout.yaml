@@ -1619,7 +1619,7 @@
 # instead of the element's own value. Wix keeps not-yet-revealed elements paused there (folded flat, opacity 0), so their
 # boxes differ until they are scrolled into view. Runs in Ladybird: such a keyframes rule used by an element.
 - id: keyframe-below-thousandth-percent
-  issue: "draft:keyframe-nara-noll"
+  issue: "#16821"
   text: "a keyframe at 0.0001% is taken as the 0% keyframe (Wix's not-yet-revealed elements are folded flat)"
   prefix: ["layout:", "mobile-layout:"]
   run_in: ladybird
@@ -1633,3 +1633,33 @@
     if (!names.size) return false;
     const paused = document.getAnimations().filter(a => a.animationName && names.has(a.animationName) && a.playState === 'paused');
     return paused.length ? paused.length + ' paused animations with a keyframe below 0.001% (' + [...names].slice(0, 2).join(', ') + ')' : false;
+
+# 2026-12-02 (draft vertikal-text-kolumnflex, from layout:width:block>flex): a writing-mode: vertical-rl item makes a
+# shrink-to-fit column flex container as wide as the item's min-content layout (one word per column): opentech.se's
+# "Follow us" sidebar, 58 px instead of 29. Runs in Ladybird: a column flexbox with a vertical text item that is about
+# twice as wide as its text, or a shrink-to-fit one that is clearly wider than its widest item.
+- id: vertical-item-in-column-flexbox-min-content-width
+  issue: "draft:vertikal-text-kolumnflex"
+  text: "a vertical-rl item makes a shrink-to-fit column flexbox as wide as if its text broke after every word"
+  prefix: ["layout:", "mobile-layout:", "overflow", "mobile-overflow"]
+  run_in: ladybird
+  js: |
+    for (const c of document.querySelectorAll('*')) {
+      const cs = getComputedStyle(c);
+      if (!/flex/.test(cs.display) || !/column/.test(cs.flexDirection)) continue;
+      const shrink = /absolute|fixed/.test(cs.position) || cs.float !== 'none' || cs.display === 'inline-flex';
+      const inner = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      let vertical = null, widest = 0;
+      for (const k of c.children) {
+        const ks = getComputedStyle(k), b = k.getBoundingClientRect();
+        if (ks.position === 'absolute' || ks.position === 'fixed' || ks.display === 'none') continue;
+        widest = Math.max(widest, b.width + parseFloat(ks.marginLeft) + parseFloat(ks.marginRight));
+        if (!/^vertical|^sideways/.test(ks.writingMode) || !k.textContent.trim() || b.height <= 0) continue;
+        const r = document.createRange(); r.selectNodeContents(k);
+        const t = r.getBoundingClientRect();
+        if (t.width > 0 && b.width >= 1.9 * t.width && b.width - t.width >= 10) return 'vertical item ' + Math.round(b.width) + ' wide, text ' + Math.round(t.width) + ': ' + k.textContent.trim().slice(0, 30);
+        vertical = vertical || k;
+      }
+      if (vertical && shrink && widest > 0 && inner - widest >= 10) return 'column flexbox ' + Math.round(inner) + ' wide, items ' + Math.round(widest) + ': ' + vertical.textContent.trim().slice(0, 30);
+    }
+    return false;
