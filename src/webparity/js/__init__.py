@@ -130,7 +130,10 @@ const counts = {};
 for (const x of R) counts[x.name] = (counts[x.name] || 0) + 1;
 // A lazy image with neither src nor srcset (2026-11-23: the file is in a <picture>'s <source>, maklarhuset.se and others)
 // is complete by the spec before it is requested - Ladybird and Firefox say so, Chromium doesn't - not broken
-const unrequested = i => i.loading === 'lazy' && !i.hasAttribute('src') && !i.hasAttribute('srcset');
+// 2026-12-02: also src="" (a lazy <picture> whose <source> isn't fetched yet: complete is true by the spec, as in
+// Firefox), and the header-only 1x1 GIF placeholder without an image block, which Firefox rejects too
+const unrequested = i => (i.loading === 'lazy' && !i.getAttribute('src') && !i.hasAttribute('srcset'))
+    || /^data:image\/gif;base64,R0lGODlhAQABAAAAADs=?$/.test(i.currentSrc || i.src);
 const repeated = Object.entries(counts).filter(([u, n]) => n >= 20).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([u, n]) => [u.slice(0, 2000), n]);
 // 2026-11-25: a plain XML document (an API answer sent as application/xhtml+xml): the root is neither HTML nor SVG
 const xmlRoot = !!document.documentElement && !['http://www.w3.org/1999/xhtml', 'http://www.w3.org/2000/svg'].includes(document.documentElement.namespaceURI);
