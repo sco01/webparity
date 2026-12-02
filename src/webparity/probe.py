@@ -12,8 +12,8 @@ Local test cases are served from a directory on ``http://127.0.0.1:PORT/``; ``ht
 server on a different origin, for cross-origin tests (``--cross-origin`` loads the targets from there). The server
 understands four test helpers: ``?sleep=MS`` delays the response (a slow resource), ``?throttle=KB`` sends the body at
 that many kB per second (a page left while a body streams in), ``?header=Name:Value`` (URL-encoded, repeatable) adds
-a response header, and ``GET /_count?PATH`` answers how many times ``PATH`` was requested. POST is answered like GET,
-after reading the request body.
+a response header (a Cache-Control one replaces the default ``no-store``), and ``GET /_count?PATH`` answers how many
+times ``PATH`` was requested. POST is answered like GET, after reading the request body.
 
 Per target and browser the order is: load, wait, ``before`` script, ``after`` seconds, wheel step, 1 s, script,
 screenshot. Ladybird's log lines about crashes, panics and VERIFY/ASSERT failures during the target are reported
@@ -151,8 +151,11 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
     def end_headers(self):
-        self.send_header("Cache-Control", "no-store")
-        for name, value in getattr(self, "extra_headers", []):
+        extra = getattr(self, "extra_headers", [])
+        # A test case can make a resource cacheable with ?header=Cache-Control:max-age=60, which replaces the default.
+        if not any(name.lower() == "cache-control" for name, _ in extra):
+            self.send_header("Cache-Control", "no-store")
+        for name, value in extra:
             self.send_header(name, value)
         super().end_headers()
 
