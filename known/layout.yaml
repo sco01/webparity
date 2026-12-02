@@ -1663,3 +1663,20 @@
       if (vertical && shrink && widest > 0 && inner - widest >= 10) return 'column flexbox ' + Math.round(inner) + ' wide, items ' + Math.round(widest) + ': ' + vertical.textContent.trim().slice(0, 30);
     }
     return false;
+
+# 2026-12-02 (draft svg-utstrackt-krympflex, from layout:missing:flex>img): an SVG image without a natural size, stretched
+# in a row flexbox whose width is shrink-to-fit, is 0 px wide (a web shop platform's payment logos in the footer, 0 x 27
+# against 180 x 27). Runs in Ladybird: an SVG image 0 px wide but with a height, as an item of a row flexbox.
+- id: stretched-svg-image-in-shrink-to-fit-row-flexbox
+  issue: "draft:svg-utstrackt-krympflex"
+  text: "a stretched SVG image without a natural size is 0px wide in a shrink-to-fit row flexbox"
+  prefix: ["layout:", "mobile-layout:", "image-differs"]
+  run_in: ladybird
+  js: |
+    for (const i of document.images) {
+      if (!/\.svg(\?|#|$)|^data:image\/svg/i.test(i.currentSrc || i.src)) continue;
+      const r = i.getBoundingClientRect(), p = i.parentElement, ps = p && getComputedStyle(p);
+      if (r.width >= 1 || r.height < 5 || !ps || !/flex/.test(ps.display) || /column/.test(ps.flexDirection)) continue;
+      return 'svg image 0 x ' + Math.round(r.height) + ' in a row flexbox: ' + (i.currentSrc || i.src).split('/').pop().slice(0, 60);
+    }
+    return false;
