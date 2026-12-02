@@ -1586,3 +1586,28 @@
         return 'SVG image 0 x ' + Math.round(r.height) + ' in a column wrap flex container (' + (img.currentSrc || img.src).split('/').pop().slice(0, 40) + ')';
     }
     return false;
+
+# 2026-12-02 (draft procentbild-fit-content-hojd, from layout:width:block>img): an image with a percentage width and
+# height: fit-content (or max-content) contributes no width to a shrink-to-fit container, which then takes the width of
+# the rest of its content and the image shrinks to it (Intertek's service pictures: 86-109 px instead of 180 px, as wide
+# as their captions). Runs in Ladybird: such an image clearly narrower than its natural width.
+- id: percent-width-image-with-keyword-height
+  issue: "draft:procentbild-fit-content-hojd"
+  text: "an image with a percentage width and height: fit-content contributes no width to a shrink-to-fit container"
+  prefix: ["layout:", "mobile-layout:", "image-differs"]
+  run_in: ladybird
+  js: |
+    const sels = [];
+    for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+      const walk = list => { for (const r of list) { if (r.cssRules && !r.selectorText) walk(r.cssRules);
+        else if (r.style && /^(fit|max)-content/.test(r.style.height) && /%$/.test(r.style.width)) sels.push(r.selectorText); } };
+      walk(rs); }
+    const keyword = img => (/^(fit|max)-content/.test(img.style.height) && /%$/.test(img.style.width || getComputedStyle(img).width))
+      || sels.some(sel => { try { return img.matches(sel); } catch (e) { return false; } });
+    for (const img of document.images) {
+      const w = img.getBoundingClientRect().width, mw = parseFloat(getComputedStyle(img).maxWidth);
+      const limit = Math.min(img.naturalWidth, isNaN(mw) ? Infinity : mw);
+      if (img.naturalWidth > 40 && w > 0 && w < limit - 20 && keyword(img))
+        return 'image ' + Math.round(w) + ' px of ' + img.naturalWidth + ' (' + (img.currentSrc || img.src).split('/').pop().slice(0, 40) + ')';
+    }
+    return false;
