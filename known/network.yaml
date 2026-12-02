@@ -148,3 +148,16 @@
   text: "a POST response with an unsupported Content-Encoding fails to load"
   prefix: ["failed-loads"]
   log: 'Response could not be decoded with its Content-Encoding'
+
+# 2026-12-02: <link rel=modulepreload> - Ladybird, like Firefox, also fetches the preloaded module's imports (the HTML
+# standard lets the user agent fetch the descendants), Chromium only the module itself (dnsimple.com: 36 modulepreloads
+# of importmap-rails modules, 152 scripts against 75; a Moodle site, 52 against 22). Test case
+# (a modulepreload of pre.js importing dep.js importing dep2.js): LB and FF fetch all three, Chromium pre.js. Not a
+# bug. Runs in the reference browser: at least three modulepreload links.
+- id: modulepreload-fetches-descendants
+  issue: "known:modulepreload-descendants"
+  text: "modulepreload also fetches the module's imports (like Firefox; Chromium fetches only the module)"
+  prefix: ["more-resources:script:js", "more-resources:other:js"]
+  js: |
+    const n = document.querySelectorAll('link[rel=modulepreload]').length;
+    return n >= 3 ? n + ' modulepreload links' : false;
