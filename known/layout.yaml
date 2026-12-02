@@ -368,6 +368,30 @@
     }
     return false;
 
+# 2026-12-02: a flex, grid or table box inside a multi-column container isn't split over the columns in Ladybird – the
+# multicol implementation (PR #13026) lists "flex, grid and table fragmentation" as not supported yet, so the box stays
+# in the first column at its full height (hermelinen.se: a footer link list, a column flexbox in column-count: 3, 490 px
+# high in one column against 202 px over three). Runs in the reference browser: a block-level flex, grid or table box
+# with a multi-column ancestor that has more than one client rect (one per column fragment).
+- id: flex-grid-table-in-multicol
+  issue: "missing-feature:multicol-flex-grid-fragmentation"
+  text: "flex, grid and table boxes aren't fragmented across columns in multi-column layout (not supported yet, PR #13026)"
+  prefix: ["layout:", "mobile-layout:", "image-differs"]
+  js: |
+    for (const e of document.querySelectorAll('body *')) {
+      const s = getComputedStyle(e);
+      if (!/flex|grid|table/.test(s.display) || /inline/.test(s.display)) continue;
+      let m = e.parentElement;
+      for (; m && m !== document.body; m = m.parentElement) {
+        const ms = getComputedStyle(m);
+        if ((ms.columnCount !== 'auto' && ms.columnCount !== '1') || ms.columnWidth !== 'auto') break;
+      }
+      if (!m || m === document.body) continue;
+      const rs = e.getClientRects();
+      if (rs.length > 1 && rs[1].height > 5) return s.display + ' ' + (e.classList[0] || e.tagName.toLowerCase()) + ' split over ' + rs.length + ' columns in ' + (m.classList[0] || m.tagName.toLowerCase());
+    }
+    return false;
+
 # 2026-11-13: a table row with a specified height around a table-layout: fixed table with a percentage width gets the
 # content's height at 1 000 000 px width (the Uncode theme: the footer is a table-row with height 1px, media in
 # .tmb > .t-inside). Runs in Ladybird: a table-row over 10 000 px that contains a fixed table less than a fifth as high.
@@ -1678,5 +1702,30 @@
       const r = i.getBoundingClientRect(), p = i.parentElement, ps = p && getComputedStyle(p);
       if (r.width >= 1 || r.height < 5 || !ps || !/flex/.test(ps.display) || /column/.test(ps.flexDirection)) continue;
       return 'svg image 0 x ' + Math.round(r.height) + ' in a row flexbox: ' + (i.currentSrc || i.src).split('/').pop().slice(0, 60);
+    }
+    return false;
+
+# 2026-12-02: an image with a natural size stretched in a shrink-to-fit row flexbox keeps its natural width instead of
+# taking the stretched height through its aspect ratio (www.profura.se: the footer logo in an abspos flexbox with top
+# and bottom, 200 x 317 against 317 x 317; www.sstt.se: the login icon 56 x 127 against 138 x 127). Raster images too.
+# Runs in Ladybird: an image in a row flexbox, aligned stretch, at its natural width but at least 10px narrower than its
+# height gives through the natural ratio, in a parent no wider than that.
+- id: stretched-image-keeps-natural-width-in-shrink-to-fit-flexbox
+  issue: "draft:utstrackt-bild-naturlig"
+  text: "an image stretched in a shrink-to-fit row flexbox keeps its natural width instead of following its aspect ratio"
+  prefix: ["layout:", "mobile-layout:", "image-differs"]
+  run_in: ladybird
+  js: |
+    for (const i of document.images) {
+      if (!i.naturalWidth || !i.naturalHeight) continue;
+      const r = i.getBoundingClientRect(), p = i.parentElement, ps = p && getComputedStyle(p), s = getComputedStyle(i);
+      if (r.width < 1 || r.height < 10 || !ps || !/flex/.test(ps.display) || /column/.test(ps.flexDirection)) continue;
+      const align = s.alignSelf === 'auto' || s.alignSelf === 'normal' ? ps.alignItems : s.alignSelf;
+      if (!/^(normal|stretch)$/.test(align)) continue;
+      const want = r.height * i.naturalWidth / i.naturalHeight;
+      if (want - r.width < 10 || Math.abs(r.width - i.naturalWidth) > 1) continue;
+      const pr = p.getBoundingClientRect();
+      if (pr.width > want) continue;
+      return 'stretched image ' + Math.round(r.width) + ' x ' + Math.round(r.height) + ' (natural ' + i.naturalWidth + ' x ' + i.naturalHeight + ') in a ' + Math.round(pr.width) + 'px row flexbox: ' + (i.currentSrc || i.src).split('/').pop().slice(0, 50);
     }
     return false;
