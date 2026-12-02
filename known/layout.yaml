@@ -1758,3 +1758,26 @@
       if (!n++) first = Math.round(w) + 'px wide, the space after left: ' + s.left + ' / right: ' + s.right + ': ' + (i.currentSrc || i.src).split('/').pop().slice(0, 50);
     }
     return n ? n + ' absolutely positioned SVG images sized to the space after their insets, e.g. ' + first : false;
+
+# 2026-12-02: 1fr grid columns are floored to 1/64 px, so an item spanning them is up to a fraction of a pixel narrower
+# than the grid (12 columns in 1376 px: 1375.9375); an auto-fill grid inside that fits exactly loses a column
+# (www.allmanningen.se: news cards 3 x 437 against 4 x 320). Runs in Ladybird: a grid of equal columns whose width is
+# just under a whole pixel and in which one more column of a whole-pixel size would fit at that whole pixel.
+- id: fr-tracks-floored-auto-fill-loses-column
+  issue: "draft:fr-spar-avrundning"
+  text: "1fr grid columns floored to 1/64 px leave a spanning item too narrow, so an exactly fitting auto-fill grid loses a column"
+  prefix: ["layout:", "mobile-layout:", "image-differs", "less-content", "shorter-page"]
+  run_in: ladybird
+  js: |
+    for (const e of document.querySelectorAll('body *')) {
+      const s = getComputedStyle(e);
+      if (!/grid/.test(s.display)) continue;
+      const w = parseFloat(s.width), lack = Math.ceil(w) - w;
+      if (!(lack > 0 && lack <= 0.26)) continue;
+      const tracks = s.gridTemplateColumns.split(' ').map(parseFloat);
+      if (!tracks.length || tracks.some(t => isNaN(t) || Math.abs(t - tracks[0]) > 0.01)) continue;
+      const n = tracks.length, g = parseFloat(s.columnGap) || 0, m = (Math.ceil(w) - n * g) / (n + 1);
+      if (n >= 2 && m >= 50 && Math.abs(m - Math.round(m)) < 0.001)
+        return 'grid ' + (e.classList[0] || e.tagName.toLowerCase()) + ' ' + w + 'px wide: ' + n + ' columns, ' + (n + 1) + ' of ' + Math.round(m) + 'px would fit in ' + Math.ceil(w) + 'px';
+    }
+    return false;
