@@ -1568,3 +1568,21 @@
       if (rects.length > 1) return 'clone on ' + e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0].slice(0, 40) + ', ' + rects.length + ' lines';
     }
     return false;
+
+# 2026-12-02 (draft svg-kvot-kolumn-wrap, from layout:missing:flex>flex): an SVG image with only a viewBox (a natural
+# aspect ratio, no natural size) and max-width: 100% is 0 px wide in a shrink-to-fit column wrap flex container - the
+# raster-image case was #14147 (fixed in 2a888e0ee1e). Oxygen builder sites lose their SVG header logo (nemax.se, wk.se).
+# Runs in Ladybird: such an image with a height but no width.
+- id: svg-ratio-image-in-column-wrap-flex
+  issue: "draft:svg-kvot-kolumn-wrap"
+  text: "an SVG image with only a viewBox and max-width: 100% is 0 px wide in a shrink-to-fit column wrap flex container"
+  prefix: ["layout:", "mobile-layout:", "image-differs"]
+  run_in: ladybird
+  js: |
+    for (const img of document.images) {
+      const r = img.getBoundingClientRect(), p = img.parentElement && getComputedStyle(img.parentElement);
+      if (!p || r.width >= 1 || r.height < 1 || !/svg/i.test(img.currentSrc || img.src)) continue;
+      if (/flex/.test(p.display) && /column/.test(p.flexDirection) && p.flexWrap === 'wrap' && /%$/.test(getComputedStyle(img).maxWidth))
+        return 'SVG image 0 x ' + Math.round(r.height) + ' in a column wrap flex container (' + (img.currentSrc || img.src).split('/').pop().slice(0, 40) + ')';
+    }
+    return false;
