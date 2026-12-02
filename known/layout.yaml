@@ -1764,7 +1764,7 @@
 # (www.allmanningen.se: news cards 3 x 437 against 4 x 320). Runs in Ladybird: a grid of equal columns whose width is
 # just under a whole pixel and in which one more column of a whole-pixel size would fit at that whole pixel.
 - id: fr-tracks-floored-auto-fill-loses-column
-  issue: "draft:fr-spar-avrundning"
+  issue: "#16844"
   text: "1fr grid columns floored to 1/64 px leave a spanning item too narrow, so an exactly fitting auto-fill grid loses a column"
   prefix: ["layout:", "mobile-layout:", "image-differs", "less-content", "shorter-page"]
   run_in: ladybird
