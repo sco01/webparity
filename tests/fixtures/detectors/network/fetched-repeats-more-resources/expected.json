@@ -1,0 +1,7 @@
+{
+ "detector": "network",
+ "must": [
+  "more-resources:other:js"
+ ],
+ "must_not": []
+}

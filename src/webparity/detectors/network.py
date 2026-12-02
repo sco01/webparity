@@ -137,7 +137,17 @@ class Network(Detector):
         lb_initiators = lp.get("resource_types") or []
         lb_types: dict[str, int] = {}
         extra: dict[str, dict[str, list[str]]] = {}
+        # A repeated address counts only when it was fetched again (a transfer size and a body size): Ladybird, like
+        # Firefox, makes one entry per element that uses a file from the memory cache, Chromium one (2026-12-02: an
+        # OptinMonster script inserted 78 times, a font declared in 19 Next.js stylesheets - one request each in the
+        # test server's count). A cross-origin repeat without Timing-Allow-Origin has no sizes and doesn't count either.
+        # Visits from before the flags were collected count every entry.
+        lb_fetched = lp.get("resource_fetched")
+        seen: set[str] = set()
         for k, u in enumerate(lp.get("resource_list") or []):
+            if lb_fetched is not None and norm_url(u) in seen and k < len(lb_fetched) and not lb_fetched[k]:
+                continue
+            seen.add(norm_url(u))
             t = file_type(u)
             lb_types[t] = lb_types.get(t, 0) + 1
             if norm_url(u) not in ref_urls:

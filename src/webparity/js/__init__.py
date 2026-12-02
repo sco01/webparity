@@ -140,6 +140,9 @@ const xmlRoot = !!document.documentElement && !['http://www.w3.org/1999/xhtml', 
 return {title: document.title.slice(0, 80), url: location.href.slice(0, 300), content_type: document.contentType, xml_root: xmlRoot, elements: document.querySelectorAll('*').length,
         text: Math.max(0, txt.length - optText), canvas: cs.length, canvas_visible: canvases.length,
         resources: per, resources_total: R.length, resource_list: R.slice(0, 500).map(x => x.name.slice(0, 300)), resource_types: R.slice(0, 500).map(x => x.initiatorType || ''),
+        // 2026-12-02: the transfer and encoded body sizes tell a repeated entry that was fetched again from one served
+        // from the memory cache (Ladybird and Firefox make an entry per element that uses a cached file, Chromium one)
+        resource_fetched: R.slice(0, 500).map(x => (x.transferSize || 0) > 0 && (x.encodedBodySize || 0) > 0),
         repeated,
         error_reports: R.filter(x => ERROR_REPORT.test(x.name)).length,
         broken_images: Array.from(document.images).filter(i => i.complete && i.naturalWidth === 0 && (i.currentSrc || i.src) && visible(i) && !unrequested(i)).length,
