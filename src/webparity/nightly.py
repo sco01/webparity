@@ -117,9 +117,20 @@ def step_regression(config, db, s):
     before = {}
     if previous and previous["summary"]:
         before = (json.loads(previous["summary"]).get("regression") or {}).get("signatures", {})
-    now_sigs, new = {}, {}
+    from webparity.detectors import page_unreached
+
+    now_sigs, new, unreached = {}, {}, {}
     for entry, bundle in _visit_list(config, s["regression_sites"], deep=False):
         url = entry["url"] if isinstance(entry, dict) else entry
+        error = page_unreached(bundle)
+        if error:
+            # Nothing was measured: keep the previous signatures, so the next run compares with a real visit
+            # (2026-12-02: the run during a network outage stored no signatures, and the next run reported every
+            # site's usual signatures as new)
+            unreached[url] = error
+            if url in before:
+                now_sigs[url] = before[url]
+            continue
         sigs = sorted(
             {f["signature"] for f in bundle.data["findings"] if f["category"] == "error" and not f.get("known")}
         )
@@ -127,7 +138,7 @@ def step_regression(config, db, s):
         added = sorted(set(sigs) - set(before.get(url, sigs)))
         if added:
             new[url] = added
-    return {"sites": len(now_sigs), "new": new, "signatures": now_sigs}
+    return {"sites": len(now_sigs), "new": new, "unreached": unreached, "signatures": now_sigs}
 
 
 def step_verify(config, db, s):
