@@ -1639,7 +1639,7 @@
 # "Follow us" sidebar, 58 px instead of 29. Runs in Ladybird: a column flexbox with a vertical text item that is about
 # twice as wide as its text, or a shrink-to-fit one that is clearly wider than its widest item.
 - id: vertical-item-in-column-flexbox-min-content-width
-  issue: "draft:vertikal-text-kolumnflex"
+  issue: "#16832"
   text: "a vertical-rl item makes a shrink-to-fit column flexbox as wide as if its text broke after every word"
   prefix: ["layout:", "mobile-layout:", "overflow", "mobile-overflow"]
   run_in: ladybird
@@ -1668,7 +1668,7 @@
 # in a row flexbox whose width is shrink-to-fit, is 0 px wide (a web shop platform's payment logos in the footer, 0 x 27
 # against 180 x 27). Runs in Ladybird: an SVG image 0 px wide but with a height, as an item of a row flexbox.
 - id: stretched-svg-image-in-shrink-to-fit-row-flexbox
-  issue: "draft:svg-utstrackt-krympflex"
+  issue: "#16833"
   text: "a stretched SVG image without a natural size is 0px wide in a shrink-to-fit row flexbox"
   prefix: ["layout:", "mobile-layout:", "image-differs"]
   run_in: ladybird
