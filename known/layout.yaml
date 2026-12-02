@@ -1598,7 +1598,9 @@
 # 2026-12-02 (draft svg-kvot-kolumn-wrap, from layout:missing:flex>flex): an SVG image with only a viewBox (a natural
 # aspect ratio, no natural size) and max-width: 100% is 0 px wide in a shrink-to-fit column wrap flex container - the
 # raster-image case was #14147 (fixed in 2a888e0ee1e). Oxygen builder sites lose their SVG header logo (nemax.se, wk.se).
-# Runs in Ladybird: such an image with a height but no width.
+# Runs in Ladybird: such an image with a height but no width. 2026-12-02: also an image with a natural size and a
+# percentage width (ylvatapetserare.se, specialbeslag.se: the container and the image 0 x 0; comment draft
+# 16810-kommentar-procentbild).
 - id: svg-ratio-image-in-column-wrap-flex
   issue: "#16810"
   text: "an SVG image with only a viewBox and max-width: 100% is 0 px wide in a shrink-to-fit column wrap flex container"
@@ -1607,9 +1609,14 @@
   js: |
     for (const img of document.images) {
       const r = img.getBoundingClientRect(), p = img.parentElement && getComputedStyle(img.parentElement);
-      if (!p || r.width >= 1 || r.height < 1 || !/svg/i.test(img.currentSrc || img.src)) continue;
-      if (/flex/.test(p.display) && /column/.test(p.flexDirection) && p.flexWrap === 'wrap' && /%$/.test(getComputedStyle(img).maxWidth))
-        return 'SVG image 0 x ' + Math.round(r.height) + ' in a column wrap flex container (' + (img.currentSrc || img.src).split('/').pop().slice(0, 40) + ')';
+      if (!p || r.width >= 1 || !/flex/.test(p.display) || !/column/.test(p.flexDirection) || p.flexWrap !== 'wrap') continue;
+      const src = (img.currentSrc || img.src).split('/').pop().slice(0, 40);
+      if (r.height >= 1 && /svg/i.test(img.currentSrc || img.src) && /%$/.test(getComputedStyle(img).maxWidth))
+        return 'SVG image 0 x ' + Math.round(r.height) + ' in a column wrap flex container (' + src + ')';
+      // 2026-12-02: also a loaded image with a natural size and a percentage width (ylvatapetserare.se, width: 60%): the
+      // image and its column wrap container are both 0 x 0
+      if (r.height < 1 && img.complete && img.naturalWidth > 0 && img.parentElement.getBoundingClientRect().width < 1)
+        return 'image 0 x 0 in a 0px column wrap flex container (' + src + ')';
     }
     return false;
 
