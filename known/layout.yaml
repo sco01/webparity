@@ -1711,7 +1711,7 @@
 # Runs in Ladybird: an image in a row flexbox, aligned stretch, at its natural width but at least 10px narrower than its
 # height gives through the natural ratio, in a parent no wider than that.
 - id: stretched-image-keeps-natural-width-in-shrink-to-fit-flexbox
-  issue: "draft:utstrackt-bild-naturlig"
+  issue: "#16839"
   text: "an image stretched in a shrink-to-fit row flexbox keeps its natural width instead of following its aspect ratio"
   prefix: ["layout:", "mobile-layout:", "image-differs"]
   run_in: ladybird
@@ -1735,7 +1735,7 @@
 # max-width: 80px in 100px tiles, 49 x 23 against 80 x 37). Runs in the reference browser: an absolutely positioned SVG
 # image with a non-zero left or right whose width is exactly that space, below its natural width and max-width.
 - id: abspos-ratio-only-image-ignores-insets
-  issue: "draft:abspos-bild-tillganglig-bredd"
+  issue: "#16841"
   text: "an absolutely positioned SVG image without a natural size takes the containing block's width, ignoring left/right"
   prefix: ["layout:", "mobile-layout:", "image-differs", "overflow", "mobile-overflow"]
   js: |
