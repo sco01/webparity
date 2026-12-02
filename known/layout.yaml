@@ -1729,3 +1729,25 @@
       return 'stretched image ' + Math.round(r.width) + ' x ' + Math.round(r.height) + ' (natural ' + i.naturalWidth + ' x ' + i.naturalHeight + ') in a ' + Math.round(pr.width) + 'px row flexbox: ' + (i.currentSrc || i.src).split('/').pop().slice(0, 50);
     }
     return false;
+
+# 2026-12-02: an absolutely positioned SVG image with only a viewBox and width: auto takes the containing block's width
+# in Ladybird, where Chromium and Firefox use the space left after left/right (kalungi.com: logos with left: 50% and
+# max-width: 80px in 100px tiles, 49 x 23 against 80 x 37). Runs in the reference browser: an absolutely positioned SVG
+# image with a non-zero left or right whose width is exactly that space, below its natural width and max-width.
+- id: abspos-ratio-only-image-ignores-insets
+  issue: "draft:abspos-bild-tillganglig-bredd"
+  text: "an absolutely positioned SVG image without a natural size takes the containing block's width, ignoring left/right"
+  prefix: ["layout:", "mobile-layout:", "image-differs", "overflow", "mobile-overflow"]
+  js: |
+    let n = 0, first = '';
+    for (const i of document.images) {
+      const s = getComputedStyle(i);
+      if (s.position !== 'absolute' || !/\.svg(\?|#|$)|^data:image\/svg/i.test(i.currentSrc || i.src)) continue;
+      const cb = i.offsetParent; if (!cb) continue;
+      const left = parseFloat(s.left) || 0, right = parseFloat(s.right) || 0, w = i.getBoundingClientRect().width;
+      if (left < 1 && right < 1) continue;
+      const avail = cb.clientWidth - Math.max(0, left) - Math.max(0, right), mw = parseFloat(s.maxWidth);
+      if (w < 10 || Math.abs(w - avail) > 1.5 || w > i.naturalWidth - 5 || (mw && w > mw - 5)) continue;
+      if (!n++) first = Math.round(w) + 'px wide, the space after left: ' + s.left + ' / right: ' + s.right + ': ' + (i.currentSrc || i.src).split('/').pop().slice(0, 50);
+    }
+    return n ? n + ' absolutely positioned SVG images sized to the space after their insets, e.g. ' + first : false;
