@@ -1183,7 +1183,9 @@
 # 2026-12-01 (draft max-height-fit-content, from layout:height:block>img): a stretched flex item with max-height:
 # fit-content is clamped to its content as if a child's height: 100% were auto (danishcrown.com's recipe hero, Tailwind's
 # max-h-fit around an h-full <picture>: 543 px instead of 855). Runs in Ladybird: such an item clearly shorter than its
-# row flexbox, with a child that has a percentage height in the page's CSS.
+# row flexbox, with a child that has a percentage height in the page's CSS. 2026-12-02: the maintainers read the specs as
+# supporting Ladybird's (and WebKit's) result and asked the CSSWG (w3c/csswg-drafts#14925); Chromium and Firefox differ
+# from each other too. Kept as known: it is a difference against the reference either way.
 - id: stretched-flex-item-max-height-fit-content
   issue: "#16752"
   text: "a stretched flex item with max-height: fit-content ignores a child's percentage height"
