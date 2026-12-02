@@ -55,6 +55,7 @@ from webparity.detectors._common import (
 )
 
 BUFFER = 249  # Resource Timing has room for 250 entries unless the page raises it - full = the list is incomplete
+RASTER = {"jpg", "jpeg", "png", "webp", "avif", "gif", "jxl"}  # one image, whichever format the server picked
 FIRST_LOAD_STEPS = ("load", "probe", "idle", "interact")
 
 
@@ -156,11 +157,17 @@ class Network(Detector):
                     text=[lp.get("text"), cp.get("text")],
                 )
             )
+        # Raster images are compared as one type: servers pick the format from the document's Accept header, and
+        # Ladybird's (like Firefox's) has no image/webp (2026-12-02: a web shop platform rewrote 117 image addresses to
+        # .jpg.webp for Chromium only, so Ladybird's 82 .jpg looked like 82 extra images against 0)
+        raster_lb = sum(v for k, v in lb_types.items() if k in RASTER)
+        raster_ref = sum(v for k, v in ref_types.items() if k in RASTER)
         for t, n in sorted(lb_types.items(), key=lambda kv: -kv[1]):
             if (
                 t != "other"
                 and n - ref_types.get(t, 0) >= 30
                 and n >= 2 * ref_types.get(t, 0)
+                and (t not in RASTER or (raster_lb - raster_ref >= 30 and raster_lb >= 2 * raster_ref))
                 and not smaller
                 and not ref_full
             ):
