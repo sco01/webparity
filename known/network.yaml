@@ -5,11 +5,13 @@
 # shadow roots of web components) do not share the fetch as in Chromium/Firefox. On one site a button component clones an
 # icon stylesheet into every shadow root (440 links, 440 fetches); on others the same CSS is linked ~50 times in the
 # document, or 93 product fragments each bring a <link> to the same stylesheet and the duplicates are removed afterwards
-# (147 fetches).
+# (147 fetches). 2026-12-02: the same for @import - a page builder writes ~40 <style> elements that each @import the same
+# web font stylesheet (43 fetches against 1). Below the network loop's 50 fetches per address, or when the duplicates fill
+# the Resource Timing buffer, it shows as more-resources:<initiator>:css (21 sites on 0c63934064e/40399294f22).
 - id: identical-stylesheet-links-fetched-separately
   issue: "#14925"
-  text: "identical stylesheet links are fetched once each (one site: 440 fetches of the same icon stylesheet)"
-  regex: '^network-loop:css$'
+  text: "identical stylesheet links and @imports are fetched once each (one site: 440 fetches of the same icon stylesheet)"
+  regex: '^(network-loop|more-resources:[^:]+):css$'
   run_in: ladybird
   js: |
     const c = {};
@@ -25,8 +27,13 @@
     for (const e of performance.getEntriesByType('resource'))
         if (/\.css(\?|$)/.test(e.name)) r[e.name] = (r[e.name] || 0) + 1;
     const hasImport = u => [...document.styleSheets].some(s => { try { return s.href === u && [...s.cssRules].some(x => x instanceof CSSImportRule); } catch { return true; } });
-    const [u, m] = Object.entries(r).filter(([u]) => !hasImport(u)).sort((a, b) => b[1] - a[1])[0] || [];
-    return m >= 20 ? u.split('/').pop().split('?')[0] + ' ×' + m + ' (Resource Timing)' : false;
+    const own = Object.entries(r).filter(([u]) => !hasImport(u)).sort((a, b) => b[1] - a[1]);
+    const [u, m] = own[0] || [];
+    if (m >= 20) return u.split('/').pop().split('?')[0] + ' ×' + m + ' (Resource Timing)';
+    // 2026-12-02: components that each link a few shared stylesheets (button.css ×4, teaser.css ×3 …, 55 entries for 24
+    // files) - no single file reaches 20, but the repeats add up to the more-resources finding
+    const repeats = own.reduce((sum, [, k]) => sum + k - 1, 0);
+    return repeats >= 30 ? own.length + ' stylesheets fetched ' + (own.length + repeats) + ' times (Resource Timing)' : false;
 
 # 2026-11-11: #14392 (filed by us). A stylesheet that imports itself – even @import url("") – is refetched without end in
 # Ladybird and the page never finishes. ReachMee's job listings (an iframe from *.reachmee.com) have it in every customer's
