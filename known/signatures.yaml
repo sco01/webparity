@@ -27,6 +27,14 @@
   text: "a negative overflow-clip-margin is invalid; only Chromium keeps it (Firefox drops it too)"
   prefix: ["css-dropped:overflow-clip-margin:"]
 
+# 2026-12-03: WebContent keeps memory from each reload (qvc.com: 591 -> 1972 MB main process over four reloads, still
+# ~1 GB above the first load after a minute idle; vidcast.io the same). Staying on the page keeps it flat, and simple
+# pages (JS arrays, ArrayBuffers, canvases, same-origin iframes) are released, so it is page-specific retention; the
+# reporter of #11511 sees it worse with many images and video.
+- issue: "#11511"
+  text: "WebContent memory grows with each reload of the page"
+  prefix: ["memory-leak"]
+
 # 2026-12-01: the Paint thread reads a reused slot of the paintable arena while recording a frame (blog.documentfoundation.org,
 # two fixed elements hidden on ready while a spinner animates)
 - issue: "#16721"
