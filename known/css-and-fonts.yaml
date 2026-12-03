@@ -325,7 +325,10 @@
 # any block container; Chromium and Firefox do not support it at all (CSS.supports('line-clamp', '2') is false) and only
 # know -webkit-line-clamp, which needs display: -webkit-box. A book page's CSS-in-JS sets `line-clamp: 10` on a plain
 # block with overflow: hidden, so its description is cut to ten lines (224 px) only in Ladybird (717 px elsewhere).
-# Runs in Ladybird: a block (not -webkit-box) with a line-clamp other than none whose content is cut.
+# Runs in Ladybird: a block (not -webkit-box) with a line-clamp other than none whose content is cut. Also abloy.com
+# (2026-12-03): styled-components rules with both -webkit-line-clamp and line-clamp, and display: -webkit-box
+# overridden by display: block; there Ladybird cuts the <p> inside too, so the script also compares the height with
+# line-clamp: none.
 - id: standard-line-clamp-on-block
   issue: "not-a-bug:standard-line-clamp"
   text: "Ladybird supports the standard line-clamp on block containers; Chromium and Firefox ignore it"
@@ -338,6 +341,15 @@
       const r = e.getBoundingClientRect(); if (r.height < 1) continue;
       let cut = false;
       for (const c of e.querySelectorAll('*')) { const cr = c.getBoundingClientRect(); if (cr.height > 0 && cr.top >= r.bottom - 1) { cut = true; break; } }
-      if (cut || e.scrollHeight > e.clientHeight + 1) return 'line-clamp ' + s.lineClamp + ' on ' + s.display + ' ' + (e.classList[0] || e.tagName.toLowerCase());
+      if (e.scrollHeight > e.clientHeight + 1) cut = true;
+      if (!cut) {
+        // Ladybird can shorten the clamped block's children too (abloy.com: a <p> in the clamped box is 130 px
+        // instead of 260), so nothing sticks out: compare the height without line-clamp
+        const old = e.style.getPropertyValue('line-clamp'), prio = e.style.getPropertyPriority('line-clamp');
+        e.style.setProperty('line-clamp', 'none', 'important');
+        cut = e.getBoundingClientRect().height > r.height + 1;
+        if (old) e.style.setProperty('line-clamp', old, prio); else e.style.removeProperty('line-clamp');
+      }
+      if (cut) return 'line-clamp ' + s.lineClamp + ' on ' + s.display + ' ' + (e.classList[0] || e.tagName.toLowerCase());
     }
     return false;
