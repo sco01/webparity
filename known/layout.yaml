@@ -1828,7 +1828,7 @@
     return n ? n + ' absolutely positioned grid children larger than the grid, centered or end-aligned (' + ex + ')' : false;
 
 - id: flex-auto-cross-margins-overflow
-  issue: "draft:flex-auto-marginal-overflow"
+  issue: "#16928"
   text: "a flex item with auto cross-axis margins that is larger than its flex line is centered by align-items instead of placed at the start"
   prefix: ["off-page-text", "layout:", "mobile-layout:"]
   js: |
