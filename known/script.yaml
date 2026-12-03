@@ -115,3 +115,14 @@
   run_in: ladybird
   js: |
     return !!document.querySelector('[ng-version]') && document.body.classList.contains('safari') && !window.chrome ? 'Angular page with body.safari' : false;
+
+# 2026-12-03 (draft img-complete-ny-laddning): img.complete stays true right after a loaded image gets a new src or
+# crossorigin (WPT img.complete.html "async pending request test"). curtains.js (ThemeREX trx_addons image effects)
+# sets crossOrigin on the page's already loaded cross-origin images and uploads them to WebGL at once when complete,
+# so Ladybird uploads the image fetched without CORS and the effects don't start (schoolofdata.org).
+- id: img-complete-after-crossorigin-change-curtains
+  issue: "draft:img-complete-ny-laddning"
+  text: "img.complete stays true after a crossorigin change; curtains.js uploads the tainted image to WebGL"
+  regex: '^script-error:SecurityError: Cannot upload a texture source that is not origin-clean'
+  js: |
+    return !!document.querySelector('script[src*="curtains"]') || typeof window.Curtains === 'function';
