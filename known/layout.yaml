@@ -1787,7 +1787,7 @@
 # size is only handed to a container in the same one), so with width set and height auto it is 150px high:
 # moccadesign.se (Webnode) has its icons in cross-origin <embed>s, 83 x 150 instead of 83 x 83. Runs in Ladybird.
 - id: cross-origin-svg-embed-no-natural-size
-  issue: "draft:embed-svg-annan-origin"
+  issue: "#16898"
   text: "an <embed> or <object> of a cross-origin SVG gets no natural size or aspect ratio from it"
   prefix: ["layout:", "mobile-layout:"]
   run_in: ladybird

@@ -121,7 +121,7 @@
 # sets crossOrigin on the page's already loaded cross-origin images and uploads them to WebGL at once when complete,
 # so Ladybird uploads the image fetched without CORS and the effects don't start (schoolofdata.org).
 - id: img-complete-after-crossorigin-change-curtains
-  issue: "draft:img-complete-ny-laddning"
+  issue: "#16899"
   text: "img.complete stays true after a crossorigin change; curtains.js uploads the tainted image to WebGL"
   regex: '^script-error:SecurityError: Cannot upload a texture source that is not origin-clean'
   js: |
