@@ -8,6 +8,13 @@
   prefix: ["css-dropped:margin-block-end:", "css-dropped:margin-block-start:", "css-dropped:margin-inline-end:",
            "css-dropped:margin-inline-start:", "css-dropped:padding-inline-end:", "css-dropped:padding-inline-start:"]
 
+# 2026-12-03: Ladybird parses only horizontal and vertical for -webkit-box-orient; Chromium and Firefox also take the
+# legacy synonyms block-axis (= vertical) and inline-axis (= horizontal), so a -webkit-line-clamp box with block-axis is
+# not clamped (christiesrealestate, adage, copilot.clari: rules with block-axis, no visible effect seen).
+- issue: "draft:webkit-box-orient-block-axis"
+  text: "-webkit-box-orient: block-axis / inline-axis are dropped"
+  prefix: ["css-dropped:-webkit-box-orient:"]
+
 # 2026-11-12: -webkit-opacity is an alias only in Chromium; Firefox drops it too. 352 of 355 rules had the value 1.
 - issue: "not-a-bug:webkit-opacity"
   text: "-webkit-opacity is a Chromium-only alias (Firefox drops it too)"
