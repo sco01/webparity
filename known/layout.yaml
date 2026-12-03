@@ -1806,7 +1806,7 @@
 # handling of align_within_insets. car-store.no/.fi/.se: car images in 16:9 cards (top-1/2 -translate-y-1/2) sit 55px
 # higher. Runs in the reference.
 - id: abspos-grid-child-overflow-alignment
-  issue: "draft:abspos-bild-grid-center"
+  issue: "#16915"
   text: "an absolutely positioned grid child larger than its containing block is centered instead of start-aligned"
   prefix: ["layout:", "mobile-layout:"]
   js: |
