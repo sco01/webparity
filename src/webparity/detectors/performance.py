@@ -9,6 +9,9 @@ Signatures (error unless marked info):
 - ``cpu-idle``: Ladybird's main page process uses at least 50 % CPU while the page is idle, the reference's under 15 %.
   Both are measured from /proc (the main process found with a busy loop, see ``measure.cpu``). Info when the reference
   reaches under 30 frames a second: the page keeps drawing, and Chromium rasterizes in its GPU process, not measured.
+  Info also when the reference's renderer processes together use at least 50 % (2026-12-03: buddyboss's own scripts
+  keep Chromium's page process at 100 %, and the busy loop then can't tell it from an idle iframe process, so the
+  reference's main process was measured at 0 %).
 - ``slow-response``: a trivial script takes at least 1,000 ms in Ladybird and under 300 ms in the reference.
 - ``slow-load``: the page became stable after at least three times the reference's time and 10 s more.
 """
@@ -51,7 +54,17 @@ class Performance(Detector):
         if num(li, "cpu_idle") >= 50 and ci.get("cpu_idle") is not None and ci["cpu_idle"] < 15:
             text = f"Ladybird uses {li['cpu_idle']} % CPU while the page is idle (reference {ci['cpu_idle']} %)"
             fps = ci.get("frame_rate")
-            if isinstance(fps, (int, float)) and fps < 30:
+            if num(ci, "cpu_idle_all") >= 50:
+                # The reference is as busy in all: its main process was probably not the one picked (2026-12-03)
+                out.append(
+                    info(
+                        "cpu-idle",
+                        text + f"; the reference's renderer processes use {ci['cpu_idle_all']} % together",
+                        cpu=[li["cpu_idle"], ci["cpu_idle"]],
+                        cpu_all=[li.get("cpu_idle_all"), ci["cpu_idle_all"]],
+                    )
+                )
+            elif isinstance(fps, (int, float)) and fps < 30:
                 # The page keeps drawing and the reference rasterizes it outside the measured process (2026-11-26)
                 out.append(
                     info(
