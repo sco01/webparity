@@ -1648,21 +1648,21 @@
 # 2026-12-02 (draft keyframe-nara-noll, from layout:missing:grid>block): a keyframe below 0.001% (Wix's entrance
 # animations start at 0.0001%) is taken as the 0% keyframe, so an animation paused at its start shows that keyframe
 # instead of the element's own value. Wix keeps not-yet-revealed elements paused there (folded flat, opacity 0), so their
-# boxes differ until they are scrolled into view. Runs in Ladybird: such a keyframes rule used by an element.
+# boxes differ until they are scrolled into view. Runs in the reference (2026-12-03): Wix's keyframes are in
+# cross-origin style sheets, so Ladybird's CSSOM can't read them, and Ladybird's own keyframes have lost the tiny one;
+# the reference's paused animations keep it in getKeyframes().
 - id: keyframe-below-thousandth-percent
   issue: "#16821"
   text: "a keyframe at 0.0001% is taken as the 0% keyframe (Wix's not-yet-revealed elements are folded flat)"
   prefix: ["layout:", "mobile-layout:"]
-  run_in: ladybird
   js: |
     const names = new Set();
-    for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
-      const walk = list => { for (const r of list) { if (r.type === 7) { for (const k of r.cssRules)
-        if (k.keyText.split(',').some(t => { const v = parseFloat(t); return /%/.test(t) && v > 0 && v < 0.001; })) names.add(r.name); }
-        else if (r.cssRules) walk(r.cssRules); } };
-      walk(rs); }
-    if (!names.size) return false;
-    const paused = document.getAnimations().filter(a => a.animationName && names.has(a.animationName) && a.playState === 'paused');
+    const paused = document.getAnimations().filter(a => {
+      if (!a.animationName || a.playState !== 'paused' || !a.effect || !a.effect.getKeyframes) return false;
+      const hit = a.effect.getKeyframes().some(k => k.offset > 0 && k.offset < 0.00001);
+      if (hit) names.add(a.animationName);
+      return hit;
+    });
     return paused.length ? paused.length + ' paused animations with a keyframe below 0.001% (' + [...names].slice(0, 2).join(', ') + ')' : false;
 
 # 2026-12-02 (draft vertikal-text-kolumnflex, from layout:width:block>flex): a writing-mode: vertical-rl item makes a
