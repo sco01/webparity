@@ -205,7 +205,43 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
             except OSError:
                 pass  # the page was left while the body streamed in
             return
+        if self.send_range(path):
+            return
         super().do_GET()
+
+    def send_range(self, path: str) -> bool:
+        """Answers a single ``Range: bytes=a-b`` request for a file with 206; media elements need this to seek (a
+        video's ``#t=`` fragment, for one). False when there is no such request and the file is served whole."""
+        m = re.fullmatch(r"bytes=(\d*)-(\d*)", (self.headers.get("Range") or "").strip())
+        if not m or not (m.group(1) or m.group(2)):
+            return False
+        file = self.translate_path(path)
+        try:
+            data = Path(file).read_bytes()
+        except OSError:
+            return False  # a directory or a missing file: the default handler answers
+        size = len(data)
+        if m.group(1):
+            start, end = int(m.group(1)), min(int(m.group(2)) if m.group(2) else size - 1, size - 1)
+        else:
+            start, end = max(size - int(m.group(2)), 0), size - 1
+        if start >= size or start > end:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return True
+        self.send_response(206)
+        self.send_header("Content-Type", self.guess_type(file))
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.end_headers()
+        try:
+            self.wfile.write(data[start : end + 1])
+        except OSError:
+            pass
+        return True
 
 
 def resolve_targets(

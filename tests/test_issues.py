@@ -440,6 +440,9 @@ def test_same_and_assess():
     assert same("width: 100\nheight: 50", "width: 101\nheight: 50")
     assert same("w 1000", "w 1019") and not same("w 1000", "w 1030")
     assert not same("a 1", "b 1") and not same("", "")
+    # small numbers must agree to within 2 %: column counts, scale factors, currentTime
+    assert not same("c: 1376px, 3 columns", "c: 1376px, 4 columns") and not same("matrix(0.5)", "matrix(1)")
+    assert not same("currentTime 0.0", "currentTime 2.0") and same("w 9.9", "w 10.0") and same("w 18", "w 19")
     assert same("x: TypeError: …", "x: TypeError: 0 is read-only") and not same("x: TypeError: a", "x: RangeError: a")
     base = {"expected": "ok", "actual": "bad", "start": "running...", "state": "filed", "closed": None}
     assert assess({**base, "ladybird": "ok", "chromium": "ok"}, None) == "fixed-silently"
@@ -449,6 +452,11 @@ def test_same_and_assess():
     closed = {**base, "state": "closed", "closed": "2026-11-01"}
     assert assess({**closed, "ladybird": "ok", "chromium": "x"}, "2026-11-02") == "fixed"
     assert assess({**closed, "ladybird": "ok", "chromium": "x"}, "2026-11-01") == "fixed-build-older"
+    # the bug is only in an exception message, which is not compared: the test case cannot decide
+    message = {**base, "expected": "a: TypeError: Failed to fetch", "actual": "a: TypeError: Request was blocked"}
+    assert assess(
+        {**message, "ladybird": "a: TypeError: Request was blocked", "chromium": "a: TypeError: x"}, None
+    ) == ("manual")
 
 
 # --- index and import ------------------------------------------------------------------------------------------------

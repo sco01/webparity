@@ -11,7 +11,10 @@ The conventions are those of the nightly verification that came before webparity
 - The expected result is the code block under "Expected behavior" in the draft, the reported bug the one under "Actual
   behavior" (or ``expected.txt`` / ``actual.txt`` next to the test case).
 - Results are compared after normalising whitespace; texts that differ only in numbers count as equal when every number
-  is within 2 units or 2 % (rounding, font metrics).
+  is within 2 % or, from 10 up, within 2 units (rounding, font metrics); small numbers (counts, 0.5 against 1, a
+  currentTime of 0 against 2) must agree to within 2 %. When the expected and the reported result are equal by this
+  measure – a bug in an exception message, which is not compared, or one of a fraction of a pixel – the test case
+  cannot tell them apart and the issue is **manual**.
 - Chromium's answer only counts as a reference when it is not ``#out``'s placeholder text (the test case did not finish)
   and not the reported bug itself (the environment lacked something the test case needed).
 - A test case may be one file or a folder with several files (``index.html`` is the page); test cases are copied to
@@ -96,7 +99,8 @@ def same(a: str, b: str) -> bool:
     if NUMBER.sub("#", a) != NUMBER.sub("#", b):
         return False
     for x, y in zip(map(float, NUMBER.findall(a)), map(float, NUMBER.findall(b)), strict=False):
-        if abs(x - y) > max(2.0, 0.02 * max(abs(x), abs(y))):
+        size = max(abs(x), abs(y))
+        if abs(x - y) > max(2.0 if size >= 10 else 1e-9, 0.02 * size):
             return False
     return True
 
@@ -120,6 +124,8 @@ def assess(item: dict, build_date: str | None) -> str:
     built = not build_date or bool(item.get("closed") and item["closed"] < build_date)
     if not lb or (lb == cr and not cr_reliable and not like_expected):
         return "error"
+    if expected and actual and same(expected, actual):
+        return "manual"  # the test case's output cannot tell the fix from the bug
     if closed and not built:
         return "fixed-build-older" if right else "waiting-for-build"
     if closed:
