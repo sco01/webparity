@@ -1826,3 +1826,39 @@
       }
     }
     return n ? n + ' absolutely positioned grid children larger than the grid, centered or end-aligned (' + ex + ')' : false;
+
+- id: flex-auto-cross-margins-overflow
+  issue: "draft:flex-auto-marginal-overflow"
+  text: "a flex item with auto cross-axis margins that is larger than its flex line is centered by align-items instead of placed at the start"
+  prefix: ["off-page-text", "layout:", "mobile-layout:"]
+  js: |
+    const autoMargin = (c, row) => {
+      if (/margin[^;:]*:\s*auto/.test(c.getAttribute('style') || '')) return true;
+      for (const sheet of document.styleSheets) {
+        let rules; try { rules = sheet.cssRules; } catch (e) { continue; }
+        const stack = [...rules];
+        while (stack.length) {
+          const r = stack.pop();
+          if (r.cssRules && !r.selectorText) { stack.push(...r.cssRules); continue; }
+          if (!r.selectorText || !r.style) continue;
+          let m = false; try { m = c.matches(r.selectorText); } catch (e) {}
+          if (m && (row ? [r.style.marginTop, r.style.marginBottom] : [r.style.marginLeft, r.style.marginRight]).includes('auto')) return true;
+        }
+      }
+      return false;
+    };
+    let n = 0, ex = '';
+    for (const p of document.querySelectorAll('*')) {
+      const ps = getComputedStyle(p);
+      if (!/flex/.test(ps.display)) continue;
+      const row = !/column/.test(ps.flexDirection);
+      for (const c of p.children) {
+        const cs = getComputedStyle(c);
+        if (cs.position === 'absolute' || cs.position === 'fixed' || cs.display === 'none') continue;
+        if (row ? c.offsetHeight <= p.clientHeight : c.offsetWidth <= p.clientWidth) continue;
+        const al = cs.alignSelf === 'auto' || cs.alignSelf === 'normal' ? ps.alignItems : cs.alignSelf;
+        if (!/center|end/.test(al) || /unsafe/.test(al) || !autoMargin(c, row)) continue;
+        n++; if (!ex) ex = c.tagName.toLowerCase() + (typeof c.className === 'string' && c.className ? '.' + c.className.split(' ')[0] : '');
+      }
+    }
+    return n ? n + ' flex items with auto cross-axis margins larger than their flex line, centered or end-aligned (' + ex + ')' : false;
