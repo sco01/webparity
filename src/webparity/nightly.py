@@ -163,8 +163,10 @@ def step_watch(config, db, s):
 
 
 def step_retire(config, db, s):
+    # A filed candidate keeps its status while its issue is open, even when no site shows it for a night: crashes come
+    # and go, and one that came back would otherwise turn up as new (the issue's own state tells when it is fixed).
     gone = 0
-    for r in db.q("SELECT signature FROM candidates WHERE status IN ('new', 'investigating', 'filed')"):
+    for r in db.q("SELECT signature FROM candidates WHERE status IN ('new', 'investigating')"):
         still = db.one(
             "SELECT 1 FROM findings f JOIN sites s ON s.last_visit = f.visit WHERE f.signature = ? LIMIT 1",
             (r["signature"],),
