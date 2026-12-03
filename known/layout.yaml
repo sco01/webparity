@@ -1781,3 +1781,20 @@
         return 'grid ' + (e.classList[0] || e.tagName.toLowerCase()) + ' ' + w + 'px wide: ' + n + ' columns, ' + (n + 1) + ' of ' + Math.round(m) + 'px would fit in ' + Math.ceil(w) + 'px';
     }
     return false;
+
+# 2026-12-03 (draft embed-svg-annan-origin, from mobile-layout:height:block>embed): an <embed> or <object> showing an
+# SVG from another origin gets no natural size or aspect ratio from it (the document is in another process, and the
+# size is only handed to a container in the same one), so with width set and height auto it is 150px high:
+# moccadesign.se (Webnode) has its icons in cross-origin <embed>s, 83 x 150 instead of 83 x 83. Runs in Ladybird.
+- id: cross-origin-svg-embed-no-natural-size
+  issue: "draft:embed-svg-annan-origin"
+  text: "an <embed> or <object> of a cross-origin SVG gets no natural size or aspect ratio from it"
+  prefix: ["layout:", "mobile-layout:"]
+  run_in: ladybird
+  js: |
+    const hits = [...document.querySelectorAll('embed[src], object[data]')].filter(e => {
+      let u; try { u = new URL(e.getAttribute('src') || e.getAttribute('data'), location.href); } catch (x) { return false; }
+      const svg = /svg/i.test(e.type || '') || /\.svg(\?|#|$)/i.test(u.pathname + u.search);
+      return svg && u.origin !== location.origin && e.getBoundingClientRect().height > 0;
+    });
+    return hits.length ? hits.length + ' cross-origin SVG embed/object (' + hits[0].tagName.toLowerCase() + ')' : false;
