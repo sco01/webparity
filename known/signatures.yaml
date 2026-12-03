@@ -20,6 +20,13 @@
   text: "-webkit-column-break-inside is a Chromium/Safari-only alias of break-inside (Firefox drops it too)"
   prefix: ["css-dropped:break-inside:"]
 
+# 2026-12-03: overflow-clip-margin takes only non-negative lengths; Tailwind's [overflow-clip-margin:-0.5rem] (car-store
+# sites) is kept only by Chromium - Ladybird and Firefox drop it. Ladybird parses non-negative values, so a dropped
+# overflow-clip-margin is a negative one.
+- issue: "not-a-bug:negative-overflow-clip-margin"
+  text: "a negative overflow-clip-margin is invalid; only Chromium keeps it (Firefox drops it too)"
+  prefix: ["css-dropped:overflow-clip-margin:"]
+
 # 2026-12-01: the Paint thread reads a reused slot of the paintable arena while recording a frame (blog.documentfoundation.org,
 # two fixed elements hidden on ready while a spinner animates)
 - issue: "#16721"

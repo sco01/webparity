@@ -1798,3 +1798,31 @@
       return svg && u.origin !== location.origin && e.getBoundingClientRect().height > 0;
     });
     return hits.length ? hits.length + ' cross-origin SVG embed/object (' + hits[0].tagName.toLowerCase() + ')' : false;
+
+# 2026-12-03 (draft abspos-bild-grid-center, from layout:position:grid>img): an absolutely positioned child of a grid
+# container that is aligned in its grid area (align-items/justify-items center or end) and larger than its inset-modified
+# containing block is still centered there; Chromium and Firefox fall back to start (css-position-3 abspos alignment,
+# no explicit overflow alignment). abspos_engine.rs: the grid-area branch (AbsposAxisAlignment::Edge) skips the overflow
+# handling of align_within_insets. car-store.no/.fi/.se: car images in 16:9 cards (top-1/2 -translate-y-1/2) sit 55px
+# higher. Runs in the reference.
+- id: abspos-grid-child-overflow-alignment
+  issue: "draft:abspos-bild-grid-center"
+  text: "an absolutely positioned grid child larger than its containing block is centered instead of start-aligned"
+  prefix: ["layout:", "mobile-layout:"]
+  js: |
+    const aligned = v => /center|end/.test(v) && !/unsafe/.test(v);
+    let n = 0, ex = '';
+    for (const p of document.querySelectorAll('*')) {
+      const ps = getComputedStyle(p);
+      if (!/grid/.test(ps.display) || ps.position === 'static') continue;
+      for (const c of p.children) {
+        const cs = getComputedStyle(c);
+        if (cs.position !== 'absolute') continue;
+        const block = cs.alignSelf === 'auto' || cs.alignSelf === 'normal' ? ps.alignItems : cs.alignSelf;
+        const inline = cs.justifySelf === 'auto' || cs.justifySelf === 'normal' ? ps.justifyItems : cs.justifySelf;
+        if ((aligned(block) && c.offsetHeight > p.clientHeight) || (aligned(inline) && c.offsetWidth > p.clientWidth)) {
+          n++; if (!ex) ex = c.tagName.toLowerCase() + (c.className && typeof c.className === 'string' ? '.' + c.className.split(' ')[0] : '');
+        }
+      }
+    }
+    return n ? n + ' absolutely positioned grid children larger than the grid, centered or end-aligned (' + ex + ')' : false;
