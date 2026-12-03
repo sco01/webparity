@@ -11,7 +11,7 @@
 # 2026-12-03: Ladybird parses only horizontal and vertical for -webkit-box-orient; Chromium and Firefox also take the
 # legacy synonyms block-axis (= vertical) and inline-axis (= horizontal), so a -webkit-line-clamp box with block-axis is
 # not clamped (christiesrealestate, adage, copilot.clari: rules with block-axis, no visible effect seen).
-- issue: "draft:webkit-box-orient-block-axis"
+- issue: "#16959"
   text: "-webkit-box-orient: block-axis / inline-axis are dropped"
   prefix: ["css-dropped:-webkit-box-orient:"]
 
