@@ -1870,7 +1870,7 @@
 # Runs in Ladybird: only while the body's min-width resolves to auto (the bug), an rs-mask-wrap with overflow hidden
 # and no area holding a layer larger than 100 x 100.
 - id: min-width-auto-resolved-value
-  issue: "draft:min-width-auto-upplost"
+  issue: "#16954"
   text: "getComputedStyle() returns auto for min-width/min-height of block boxes, so a Slider Revolution layer is clipped to 0 x 0"
   prefix: ["layout:", "mobile-layout:", "image-differs"]
   run_in: ladybird
