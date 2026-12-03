@@ -1654,7 +1654,7 @@
 - id: keyframe-below-thousandth-percent
   issue: "#16821"
   text: "a keyframe at 0.0001% is taken as the 0% keyframe (Wix's not-yet-revealed elements are folded flat)"
-  prefix: ["layout:", "mobile-layout:"]
+  prefix: ["layout:", "mobile-layout:", "off-page-text", "image-differs"]
   js: |
     const names = new Set();
     const paused = document.getAnimations().filter(a => {
