@@ -1883,3 +1883,14 @@
       for (const c of m.children) { const cr = c.getBoundingClientRect(); if (cr.width > 100 && cr.height > 100) { n++; break; } }
     }
     return n ? n + ' Slider Revolution layers clipped by a 0 x 0 mask (min-width: auto resolved as auto)' : false;
+
+# itsdesign.fi/.dk/.no (2026-12-03): a form builder's honeypot. Each load gives the decoy fields random inline styles,
+# some with a misspelled property or value ("rigth", "dislpay", "display: nonee"), so a different decoy is visible in
+# each browser and each load. Both browsers parse the styles alike.
+- id: random-honeypot-form-fields
+  issue: "not-a-bug:random-honeypot-fields"
+  text: "a form's honeypot fields get random, partly invalid inline styles on each load, so different fields show"
+  prefix: ["layout:extra:", "mobile-layout:extra:", "layout:missing:", "mobile-layout:missing:"]
+  js: |
+    const n = Array.from(document.querySelectorAll('form [style]')).filter(e => /\b(rigth|letf|dislpay)\s*:|display:\s*nonee/.test(e.getAttribute('style'))).length;
+    return n ? n + ' form fields with randomized, partly misspelled inline styles (honeypot)' : false;
