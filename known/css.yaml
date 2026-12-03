@@ -1,0 +1,28 @@
+
+- id: semicolon-selector-in-top-level-media-split
+  issue: "draft:semikolon-i-media-selektor"
+  text: "a style rule with a semicolon in its selector (an HTML-escaped &gt; in a <style>) inside a top-level @media or @supports block is split into a new rule after the semicolon"
+  prefix: ["layout:", "mobile-layout:", "image-differs", "off-page-text", "overflow"]
+  js: |
+    let n = 0;
+    for (const st of document.querySelectorAll('style')) {
+      const t = st.textContent;
+      const re = /&(?:gt|lt|amp);/g;
+      let m;
+      while ((m = re.exec(t)) && n < 50) {
+        const before = t.slice(0, m.index), after = t.slice(m.index);
+        const segStart = Math.max(before.lastIndexOf('{'), before.lastIndexOf('}'));
+        const nextOpen = after.indexOf('{'), nextClose = after.indexOf('}');
+        if (nextOpen < 0 || (nextClose >= 0 && nextClose < nextOpen)) continue;
+        if (/;/.test(t.slice(segStart + 1, m.index))) continue;
+        // the innermost open block must be a top-level @media or @supports
+        const open = [];
+        for (let i = 0; i < m.index; i++) {
+          if (t[i] === '{') open.push(i); else if (t[i] === '}') open.pop();
+        }
+        if (open.length !== 1) continue;
+        const head = t.slice(Math.max(t.lastIndexOf('}', open[0]), t.lastIndexOf(';', open[0])) + 1, open[0]);
+        if (/^\s*@(?:media|supports)\b/.test(head)) n++;
+      }
+    }
+    return n ? n + ' style rules inside top-level @media/@supports with an HTML entity (&gt;) in the selector' : false;
