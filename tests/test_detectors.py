@@ -192,6 +192,18 @@ def test_proxy_upstream_errors_mark_error_findings():
     assert len(clean) == 1 and clean[0].known is None
 
 
+def test_video_share():
+    from webparity.detectors.image import video_share
+
+    vimeo = {"iframes": [{"src": "https://player.vimeo.com/video/1?autoplay=1", "box": [-240, 0, 1919, 806]}]}
+    page = {"iframes": [{"src": "https://example.com/x", "box": [0, 0, 1440, 900]}]}
+    assert video_share([0, 0, 1440, 832], vimeo, {}) > 0.9
+    assert video_share([0, 0, 1440, 832], page, page) == 0
+    assert video_share([0, 0, 1440, 704], {"videos": [[0, -100, 1440, 900]]}, {}) == 1
+    assert video_share([0, 0, 1440, 896], {"videos": [[57, 665, 1326, 700]]}, {"videos": [[57, 345, 1326, 700]]}) < 0.8
+    assert video_share(None, vimeo, {}) == 0
+
+
 def test_pdf_viewer_share():
     from webparity.detectors.image import pdf_viewer_share
 

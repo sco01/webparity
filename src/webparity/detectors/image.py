@@ -7,7 +7,8 @@ Signatures (error unless marked info):
   blocks that move between the load and idle screenshots, or between the load and the reload, in either browser are
   masked; not when more than 70 % is masked). Info when there is a layout finding - the image difference is then
   usually a consequence of it (2026-11-09), and when the difference lies inside an iframe that shows a PDF (each
-  browser has its own PDF viewer, 2026-11-22).
+  browser has its own PDF viewer, 2026-11-22), or inside a video or a Vimeo or YouTube player (its frames differ
+  between the screenshots, or only one browser has the codec, 2026-12-03).
 - ``cookie-banner-differs`` (info): a cookie banner is shown in only one browser (instead of ``image-differs``).
 - ``blank-page``: Ladybird's screenshot is a single colour, the reference's is not.
 - ``empty-iframe`` / ``empty-canvas``: an iframe or canvas that is blank in Ladybird but not in the reference, or a
@@ -130,16 +131,19 @@ def image_findings(bundle) -> list:
         )
     elif (result.get("share") or 0) >= 0.15 and (result.get("masked") or 0) <= 0.7 and not blank_page:
         in_pdf = pdf_viewer_share(result.get("area"), dict_list(lp, "iframes") + dict_list(cp, "iframes")) >= 0.8
+        in_video = not in_pdf and video_share(result.get("area"), lp, cp) >= 0.8
         out.append(
             finding(
                 "image-differs",
                 f"{round(result['share'] * 100)} % of the still parts of the screenshot differ from the reference"
-                + (" (inside an embedded PDF: each browser has its own PDF viewer)" if in_pdf else ""),
-                "info" if has_layout or in_pdf else "error",
+                + (" (inside an embedded PDF: each browser has its own PDF viewer)" if in_pdf else "")
+                + (" (inside a video: its frames, or a codec only one browser has)" if in_video else ""),
+                "info" if has_layout or in_pdf or in_video else "error",
                 share=result["share"],
                 masked=result.get("masked"),
                 area=result.get("area"),
                 pdf_viewer=in_pdf,
+                video=in_video,
             )
         )
     return out
@@ -160,6 +164,30 @@ def pdf_viewer_share(area, iframes: list) -> float:
         if not box or not PDF_SRC.search(f.get("src") or ""):
             continue
         x, y, w, h = box
+        covered = max(covered, max(0, min(ax + aw, x + w) - max(ax, x)) * max(0, min(ay + ah, y + h) - max(ay, y)))
+    return covered / (aw * ah)
+
+
+VIDEO_PLAYER_SRC = re.compile(
+    r"^(?:https?://)?(?:player\.vimeo\.com/video/|(?:www\.)?youtube(?:-nocookie)?\.com/embed/)", re.I
+)
+
+
+def video_share(area, lp: dict, cp: dict) -> float:
+    """How much of the differing area (x, y, w, h) lies inside one video, or one iframe with a Vimeo or YouTube player,
+    in either browser (2026-12-03: a background video whose frames differ between the screenshots - Vimeo on
+    hexisgroup, an H.264 mp4 on budbee that the reference's Chromium can't play - was 65-83 % of the screenshot)."""
+    if not area or area[2] <= 0 or area[3] <= 0:
+        return 0.0
+    ax, ay, aw, ah = area
+    boxes = [b for d in (lp, cp) for b in (d.get("videos") or []) if isinstance(b, list) and len(b) == 4]
+    boxes += [
+        f["box"]
+        for f in dict_list(lp, "iframes") + dict_list(cp, "iframes")
+        if isinstance(f.get("box"), list) and len(f["box"]) == 4 and VIDEO_PLAYER_SRC.search(f.get("src") or "")
+    ]
+    covered = 0
+    for x, y, w, h in boxes:
         covered = max(covered, max(0, min(ax + aw, x + w) - max(ax, x)) * max(0, min(ay + ah, y + h) - max(ay, y)))
     return covered / (aw * ah)
 
