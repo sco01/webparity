@@ -110,13 +110,24 @@ def step_canary(config, db, s):
     return result
 
 
+REGRESSION_RUNS = 7
+
+
 def step_regression(config, db, s):
     if not s["regression_sites"]:
         return {"skipped": "no regression sites configured"}
-    previous = db.one("SELECT summary FROM runs WHERE kind = 'nightly' AND status = 'ok' ORDER BY id DESC LIMIT 1")
-    before = {}
-    if previous and previous["summary"]:
-        before = (json.loads(previous["summary"]).get("regression") or {}).get("signatures", {})
+    # A signature is new only if none of the last REGRESSION_RUNS nights saw it on that site: many signatures come
+    # and go from night to night (2026-12-04: nationalmap's layout findings, platsbanken's image-differs and an
+    # arcgis sample's empty-iframe were each reported as new after one quiet night)
+    previous = db.q(
+        "SELECT summary FROM runs WHERE kind = 'nightly' AND status = 'ok' ORDER BY id DESC LIMIT ?", (REGRESSION_RUNS,)
+    )
+    history = [(json.loads(r["summary"]).get("regression") or {}).get("signatures", {}) for r in previous if r["summary"]]
+    before = history[0] if history else {}
+    seen: dict[str, set] = {}
+    for run in history:
+        for url, sigs in run.items():
+            seen.setdefault(url, set()).update(sigs)
     from webparity.detectors import page_unreached
 
     now_sigs, new, unreached = {}, {}, {}
@@ -135,7 +146,7 @@ def step_regression(config, db, s):
             {f["signature"] for f in bundle.data["findings"] if f["category"] == "error" and not f.get("known")}
         )
         now_sigs[url] = sigs
-        added = sorted(set(sigs) - set(before.get(url, sigs)))
+        added = sorted(set(sigs) - seen.get(url, set(sigs)))
         if added:
             new[url] = added
     return {"sites": len(now_sigs), "new": new, "unreached": unreached, "signatures": now_sigs}
