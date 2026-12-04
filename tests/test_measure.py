@@ -357,3 +357,11 @@ def test_scripts_parse(tmp_path):
             path.write_text("(async function () {\n" + body + "\n});\n")
             result = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True, timeout=30)
             assert result.returncode == 0, f"{name}: {result.stderr}"
+
+
+def test_json_replaces_a_lone_surrogate():
+    # a page text cut in the middle of an emoji's surrogate pair (2026-12-04: a whole mobile layout map was lost)
+    import json
+
+    rows = [["body", -1, 0, 0, 390, 900, "block", "static", "none", 3, 16, "3:ab\ud83d"]]
+    assert json.loads(measure._json(rows))[0][11] == "3:ab?"

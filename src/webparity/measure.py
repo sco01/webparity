@@ -69,7 +69,9 @@ def _try(out: dict, key: str, fn: Callable[[], Any], error_key: str | None = Non
 
 
 def _json(obj) -> bytes:
-    return json.dumps(obj, ensure_ascii=False).encode()
+    # errors="replace": a text cut in the middle of a surrogate pair (an emoji) leaves a lone surrogate, which UTF-8
+    # can't encode (2026-12-04: tennesseetitans.com lost its whole mobile layout map, like visit.json on 2026-11-23)
+    return json.dumps(obj, ensure_ascii=False).encode("utf-8", "replace")
 
 
 def wait_stable(h, timeout: float, minimum: float = 3) -> tuple[float, bool]:
