@@ -148,7 +148,7 @@
 # <picture> in a slick carousel clone whose <source media> points to a large image, with scripts that change img.src
 # during the media switch. The signature is broad, so the JS looks for that markup.
 - id: picture-in-carousel-clone-prune-crash
-  issue: "draft:caterpillar-prune-to-limits"
+  issue: "#16997"
   text: "crash in ListOfAvailableImages::prune_to_limits on a resize to phone width (<picture> with <source media> in a slick clone)"
   prefix: ["crash:SIGSEGV in WebContent"]
   js: |
