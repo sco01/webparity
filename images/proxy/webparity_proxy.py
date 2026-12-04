@@ -19,6 +19,7 @@ $WEBPARITY_CA_EXPORT/proxy-ca.pem and writes the SHA-256 hash of its public key 
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import io
@@ -26,7 +27,9 @@ import json
 import os
 import re
 import shutil
+import socket
 import threading
+import time
 import urllib.parse
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -273,6 +276,55 @@ def _private(host: str) -> bool:
     return address.is_private or address.is_loopback or address.is_link_local or address.is_unspecified
 
 
+# A server name with several addresses where one doesn't answer (2026-12-04: alt.no, direktesport.no and plussalt.no -
+# one of their two IPv4 addresses drops every SYN): mitmproxy connects to the addresses in turn and waits for the
+# kernel's SYN timeout (about two minutes) on the dead one, so about half of the page loads got no answer in 45 s.
+# Browsers race the addresses (Happy Eyeballs, RFC 8305); this does the same before mitmproxy connects: every address
+# is tried at once, the first that accepts within REACH_TIMEOUT is used, and the choice is kept for REACH_TTL seconds.
+REACH_TIMEOUT, REACH_TTL = 3.0, 300.0
+_reachable: dict = {}
+
+
+async def _first_reachable(host: str, port: int) -> str | None:
+    """The first address of host:port that accepts a TCP connection, or None (one address only, none answering, or the
+    name doesn't resolve: mitmproxy then connects as usual and reports the error itself)."""
+    key = (host, port)
+    hit = _reachable.get(key)
+    if hit and hit[1] > time.monotonic():
+        return hit[0]
+    loop = asyncio.get_running_loop()
+    try:
+        infos = await loop.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError:
+        return None
+    addresses = list(dict.fromkeys(info[4][0] for info in infos))
+    if len(addresses) < 2 or any(_private(a) for a in addresses):
+        return None
+
+    async def attempt(address):
+        _, writer = await asyncio.open_connection(address, port)
+        writer.close()
+        return address
+
+    tasks = [asyncio.ensure_future(attempt(a)) for a in addresses]
+    chosen = None
+    try:
+        for next_done in asyncio.as_completed(tasks, timeout=REACH_TIMEOUT):
+            try:
+                chosen = await next_done
+                break
+            except OSError:
+                continue
+    except asyncio.TimeoutError:
+        pass
+    finally:
+        for t in tasks:
+            t.cancel()
+    if chosen:
+        _reachable[key] = (chosen, time.monotonic() + REACH_TTL)
+    return chosen
+
+
 class WebparityProxy:
     def running(self) -> None:
         _export_ca()
@@ -285,11 +337,19 @@ class WebparityProxy:
         if RECORDER.mode == "replay":
             data.establish_server_tls_first = False
 
-    def server_connect(self, data) -> None:
+    async def server_connect(self, data) -> None:
         if RECORDER.mode == "replay":  # a replay never reaches the network
             ctx.log.warn(f"webparity replay: blocked a server connection to {data.server.address}")
             data.server.error = "webparity replay: offline"
             return
+        if data.server.address and not data.server.via:
+            host, port = data.server.address
+            if not _private(host):
+                address = await _first_reachable(host, port)
+                if address and address != host:
+                    if data.server.sni is None:
+                        data.server.sni = host
+                    data.server.address = (address, port)
         # HTTP/1.1 to the servers: mitmproxy 12.3 keeps sending requests on an HTTP/2 connection the server has closed
         # with GOAWAY ("RECV_HEADERS in state ConnectionState.CLOSED", mitmproxy#8580), and every one becomes a 502 – in
         # one browser or both, so visits got differences that weren't there. Over HTTP/1.1 a closed connection is
