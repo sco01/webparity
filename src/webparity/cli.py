@@ -209,7 +209,14 @@ def cmd_reanalyze(args) -> int:
     bundles = [Bundle.load(p) for p in args.bundles] if args.bundles else iter_bundles(cfg["data_dir"], args.since)
     only = args.detector.split(",") if args.detector else None
     gone_total, new_total, n = Counter(), Counter(), 0
+    if args.db and not args.write:
+        print("--db needs --write")
+        return 2
+    db = _db(cfg) if args.db else None
+    in_db = 0
     for bundle in bundles:
+        if db is not None and not db.one("SELECT 1 FROM visits WHERE id = ?", (bundle.id,)):
+            continue  # --db: only visits that are recorded (finished), so a running visit's bundle is left alone
         gone, new, findings = reanalyze(bundle, known=known, only=only)
         n += 1
         for f in gone:
@@ -225,7 +232,9 @@ def cmd_reanalyze(args) -> int:
                 findings = [f for f in bundle.data["findings"] if f.get("detector") not in only] + findings
             bundle.data["findings"] = findings
             bundle.save()
-    print(f"{n} bundles")
+            if db is not None and db.replace_findings(bundle):
+                in_db += 1
+    print(f"{n} bundles" + (f", {in_db} visits updated in the database" if db is not None else ""))
     print("error findings gone:")
     for sig, c in gone_total.most_common(40):
         print(f"  {c:5}  {sig}")
@@ -515,6 +524,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--since", help="only bundles from this day on (YYYY-MM-DD)")
     p.add_argument("--detector", help="only these detectors (comma-separated)")
     p.add_argument("--write", action="store_true", help="save the new findings in the bundles")
+    p.add_argument(
+        "--db",
+        action="store_true",
+        help="with --write: also replace the visits' findings in the database (only finished visits; candidates are "
+        "left as they are)",
+    )
     p.add_argument("-v", "--verbose", action="store_true")
     p.set_defaults(fn=cmd_reanalyze)
 

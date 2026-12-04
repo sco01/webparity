@@ -58,7 +58,7 @@ Then open <http://127.0.0.1:8700>. See [docs/getting-started.md](docs/getting-st
 | `webparity visit URL` | visit sites now and print the findings |
 | `webparity probe FILE_OR_URL -j EXPR` | run a script or test case in all browsers (`--record`/`--replay` through the proxy) |
 | `webparity replay VISIT` | replay a recorded visit offline and compare the DOM |
-| `webparity reanalyze` | run the detectors again on saved bundles and show findings gone and new |
+| `webparity reanalyze` | run the detectors again on saved bundles and show findings gone and new (`--write --db` saves them in the bundles and the database) |
 | `webparity reduce SOURCE -o OUT` | reduce a page to a small test case (ddmin over scripts, CSS, DOM, attributes, text) |
 | `webparity worker` | visit queued sites until stopped |
 | `webparity nightly` | canary, regression watch, verification, GitHub watch, retirement, requeue, INDEX.md |

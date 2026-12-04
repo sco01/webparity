@@ -422,6 +422,44 @@ class DB:
                         (f["signature"], now(), now(), sites),
                     )
 
+    def replace_findings(self, bundle) -> bool:
+        """After a reanalysis: the visit's findings and its error counts from the bundle. Unlike record_visit, the
+        candidate and missing-feature tables are left as they are (a finding a reanalysis no longer reports doesn't
+        make a candidate gone, and an old signature must not come back as new). False when the visit isn't recorded
+        (still running, or never imported)."""
+        if not self.one("SELECT 1 FROM visits WHERE id = ?", (bundle.id,)):
+            return False
+        findings = bundle.data.get("findings", [])
+        errors = [f for f in findings if f["category"] == "error" and not f.get("known")]
+        with self.tx():
+            site = self.one("SELECT site FROM visits WHERE id = ?", (bundle.id,))[0]
+            self.x(
+                "UPDATE visits SET errors = ?, infos = ?, first_error = ? WHERE id = ?",
+                (
+                    len(errors),
+                    sum(1 for f in findings if f["category"] == "info"),
+                    errors[0]["signature"] if errors else None,
+                    bundle.id,
+                ),
+            )
+            self.x("DELETE FROM findings WHERE visit = ?", (bundle.id,))
+            for f in findings:
+                self.x(
+                    "INSERT INTO findings (visit, site, signature, category, detector, text, data, known)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        bundle.id,
+                        site,
+                        f["signature"],
+                        f["category"],
+                        f.get("detector"),
+                        f.get("text"),
+                        json.dumps(f.get("data") or {}, ensure_ascii=False),
+                        f.get("known"),
+                    ),
+                )
+        return True
+
     def site_exceptions(self, domain: str) -> dict[str, str]:
         return {
             r["signature"]: r["reason"] for r in self.q("SELECT * FROM site_exceptions WHERE domain = ?", (domain,))

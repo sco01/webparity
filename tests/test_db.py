@@ -108,3 +108,23 @@ def test_excluded_servers_and_domains_are_retired(tmp_path):
         "corp.example": "excluded (corp.example)",
         "jobs.corp.example": "excluded (corp.example)",
     }
+
+
+def test_replace_findings_leaves_candidates_alone(tmp_path):
+    db = DB(tmp_path / "webparity.db")
+    db.x("INSERT INTO sites (id, url, domain) VALUES (1, 'https://a.example/', 'a.example')")
+    db.record_visit(1, FakeBundle("v1", ["sig-a", "sig-fixed"]), "w", "ok", 1)
+    db.x("UPDATE candidates SET status = 'fixed', issue = '#1' WHERE signature = 'sig-fixed'")
+    before = {r["signature"]: dict(r) for r in db.q("SELECT * FROM candidates")}
+
+    bundle = FakeBundle("v1", ["sig-fixed"])
+    bundle.data["findings"].append({"signature": "info-x", "category": "info"})
+    assert db.replace_findings(bundle)
+    assert [r["signature"] for r in db.q("SELECT signature FROM findings WHERE visit = 'v1' ORDER BY id")] == [
+        "sig-fixed",
+        "info-x",
+    ]
+    visit = db.one("SELECT * FROM visits WHERE id = 'v1'")
+    assert (visit["errors"], visit["infos"], visit["first_error"], visit["worker"]) == (1, 1, "sig-fixed", "w")
+    assert {r["signature"]: dict(r) for r in db.q("SELECT * FROM candidates")} == before
+    assert not db.replace_findings(FakeBundle("not-recorded", ["sig-a"]))
