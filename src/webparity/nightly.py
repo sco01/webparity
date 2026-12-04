@@ -122,7 +122,9 @@ def step_regression(config, db, s):
     previous = db.q(
         "SELECT summary FROM runs WHERE kind = 'nightly' AND status = 'ok' ORDER BY id DESC LIMIT ?", (REGRESSION_RUNS,)
     )
-    history = [(json.loads(r["summary"]).get("regression") or {}).get("signatures", {}) for r in previous if r["summary"]]
+    history = [
+        (json.loads(r["summary"]).get("regression") or {}).get("signatures", {}) for r in previous if r["summary"]
+    ]
     before = history[0] if history else {}
     seen: dict[str, set] = {}
     for run in history:

@@ -68,8 +68,24 @@ AD_SLOT = re.compile(r"/(?:div|ins|aside)\.(?:google-auto-placed|adsbygoogle)(?:
 # Ad iframes in one browser only (2026-12-04: seven NFL team sites - Google Ad Manager filled six slots in Ladybird and
 # none in Chromium; the iframes have no id in the map, but they have the standard IAB ad sizes). Not compared: the
 # slot around such an iframe is an explanation for the ancestors (like AD_SLOT)
-AD_SIZES = {(728, 90), (970, 90), (970, 250), (300, 250), (336, 280), (300, 600), (160, 600), (120, 600), (320, 50),
-            (320, 100), (300, 50), (468, 60), (250, 250), (200, 200), (300, 100), (320, 480)}
+AD_SIZES = {
+    (728, 90),
+    (970, 90),
+    (970, 250),
+    (300, 250),
+    (336, 280),
+    (300, 600),
+    (160, 600),
+    (120, 600),
+    (320, 50),
+    (320, 100),
+    (300, 50),
+    (468, 60),
+    (250, 250),
+    (200, 200),
+    (300, 100),
+    (320, 480),
+}
 
 
 def ad_frames(own: dict, other: dict) -> set:

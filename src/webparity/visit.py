@@ -239,10 +239,28 @@ def visit(
     return bundle
 
 
+# analyze() adds the proxy's own finding (proxy-upstream-errors) whichever detectors run, so it is part of every rerun
+ALWAYS_RERUN = ("proxy",)
+
+
+def rerun_detectors(only: list[str] | None) -> set[str] | None:
+    """The detectors whose findings a reanalysis with ``only`` replaces (None: all of them)."""
+    return set(only) | set(ALWAYS_RERUN) if only else None
+
+
+def merge_findings(bundle: Bundle, findings: list[dict], only: list[str] | None) -> list[dict]:
+    """The bundle's findings after a reanalysis: the new ones and the earlier ones of detectors that didn't run."""
+    rerun = rerun_detectors(only)
+    if rerun is None:
+        return findings
+    return [f for f in bundle.data.get("findings", []) if f.get("detector") not in rerun] + findings
+
+
 def reanalyze(bundle: Bundle, known=None, only: list[str] | None = None) -> tuple[list[dict], list[dict], list[dict]]:
     """Runs the detectors again; returns (gone, new, all) findings compared with what the bundle had."""
     # With ``only``, compare with those detectors' earlier findings alone (the others were not run again)
-    earlier = [f for f in bundle.data.get("findings", []) if not only or f.get("detector") in only]
+    rerun = rerun_detectors(only)
+    earlier = [f for f in bundle.data.get("findings", []) if rerun is None or f.get("detector") in rerun]
     before = {(f["signature"], f["category"]) for f in earlier}
     findings = [f.to_dict() for f in analyze(bundle, only=only, known=known)]
     after = {(f["signature"], f["category"]) for f in findings}

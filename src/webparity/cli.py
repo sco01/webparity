@@ -202,7 +202,7 @@ def cmd_reanalyze(args) -> int:
 
     from webparity.bundle import Bundle, iter_bundles
     from webparity.known import Known
-    from webparity.visit import reanalyze
+    from webparity.visit import merge_findings, reanalyze
 
     cfg = _config(args)
     known = Known.from_config(cfg)
@@ -228,9 +228,7 @@ def cmd_reanalyze(args) -> int:
         if args.verbose and (gone or new):
             print(f"{bundle.data['url']}  -{len(gone)} +{len(new)}")
         if args.write:
-            if only:
-                findings = [f for f in bundle.data["findings"] if f.get("detector") not in only] + findings
-            bundle.data["findings"] = findings
+            bundle.data["findings"] = merge_findings(bundle, findings, only)
             bundle.save()
             if db is not None and db.replace_findings(bundle):
                 in_db += 1
