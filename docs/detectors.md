@@ -26,7 +26,7 @@ Only `error` findings make a site a candidate. A finding whose `known` is set (s
 | `layout` | `layout:<missing\|extra\|width\|height\|position>:<parent display>><display>` | error |
 | | `layout-differs-a-lot` | info |
 | `mobile` | `mobile-layout:<kind>:<parent>><display>`, `mobile-overflow` | error |
-| | `mobile-overflow-hidden`, `mobile-overflow-above` | info |
+| | `mobile-overflow-hidden`, `mobile-overflow-above`, `mobile-overflow-ad` | info |
 | `image` | `image-differs` (info with a layout finding), `blank-page`, `empty-iframe`, `empty-canvas`, `broken-images`, `font-error[:<formats>]` | error |
 | | `cookie-banner-differs`, `font-not-loaded-in-reference`, `font-replaced`, `font-local` | info |
 | `css` | `css-rules`, `css-dropped:<property>:<value kind>` (info unless important and visible) | error |

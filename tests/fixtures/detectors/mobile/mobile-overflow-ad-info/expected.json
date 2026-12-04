@@ -1,0 +1,13 @@
+{
+ "detector": "mobile",
+ "must": [
+  "mobile-overflow-ad"
+ ],
+ "must_not": [
+  "mobile-overflow",
+  "mobile-layout:"
+ ],
+ "categories": {
+  "mobile-overflow-ad": "info"
+ }
+}

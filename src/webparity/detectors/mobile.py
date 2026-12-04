@@ -10,13 +10,15 @@ Signatures:
 - ``mobile-overflow-hidden`` (info): the same, but the viewport can't be scrolled sideways (overflow-x hidden/clip).
 - ``mobile-overflow-above`` (info): the overflow comes only from boxes entirely above the page (2026-11-10: a mobile
   menu at top: -750px). Chromium does not count them in scrollWidth, Ladybird and Firefox do - not Ladybird's bug.
+- ``mobile-overflow-ad`` (info): the overflow is exactly an ad iframe that only Ladybird has (2026-12-04: a 728 x 90
+  Google ad loaded at desktop width on seven NFL team sites, none in Chromium).
 """
 
 from __future__ import annotations
 
 from webparity.detectors import Detector
 from webparity.detectors._common import OK, cache, finding, gate, info, layout_map, m, reference
-from webparity.detectors._layout_map import compare
+from webparity.detectors._layout_map import ad_frames, compare, index
 from webparity.detectors.layout import MIN_AREA, comparison
 
 MOBILE_WIDTH = 390
@@ -54,7 +56,22 @@ def mobile_findings(bundle) -> list:
     if lo is not None and co is not None and lo > 20 and co <= 20 and lm.get("viewport") == cm.get("viewport"):
         hidden = lm.get("viewport_overflow_x") in ("hidden", "clip")
         above = lm.get("above") or [0, 0]
-        if not hidden and above[0] > MOBILE_WIDTH + 20 and above[1] <= MOBILE_WIDTH + 20:
+        ad_edge = 0
+        lrows, crows = layout_map(bundle, "ladybird", "layout-mobile"), layout_map(bundle, ref, "layout-mobile")
+        if lrows and crows:
+            L, C = index(lrows), index(crows)
+            ad_edge = max((L[k]["x"] + L[k]["w"] for k in ad_frames(L, C)), default=0)
+        width = (lm.get("viewport") or [MOBILE_WIDTH])[0]
+        if not hidden and ad_edge and abs(ad_edge - width - lo) <= 2:
+            out.append(
+                info(
+                    "mobile-overflow-ad",
+                    "Horizontal overflow in mobile width from an ad that only Ladybird got",
+                    px=[lo, co],
+                    ad_right=ad_edge,
+                )
+            )
+        elif not hidden and above[0] > MOBILE_WIDTH + 20 and above[1] <= MOBILE_WIDTH + 20:
             out.append(
                 info(
                     "mobile-overflow-above",

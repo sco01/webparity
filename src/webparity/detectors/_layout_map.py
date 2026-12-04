@@ -11,7 +11,8 @@ With the reference's map after its reload, elements that differ between the refe
 Elements hidden under content-visibility: hidden in the reference (a closed <details>, hidden=until-found) do not count
 either: Ladybird creates no boxes for them and measures 0 x 0, Chromium and Firefox measure them (known, 2026-11-09 -
 half of layout:missing:block>block). A file upload control's width is each browser's own choice and does not count
-either (2026-11-22), nor Google's ad slots, which are filled in one browser and empty in the other (2026-11-22).
+either (2026-11-22), nor Google's ad slots, which are filled in one browser and empty in the other (2026-11-22), nor
+an element around an iframe with an ad size that only one browser has (2026-12-04).
 """
 
 from __future__ import annotations
@@ -64,6 +65,25 @@ HOVER_ZOOM = re.compile(r"/img\.zoomImg(?::\d+)?$")
 # Google's ad slots (2026-11-22): filled in one browser and empty in the other (280 px against 0 on dagensprognos and
 # autonytt) - not compared, but an explanation for the ancestors
 AD_SLOT = re.compile(r"/(?:div|ins|aside)\.(?:google-auto-placed|adsbygoogle)(?::\d+)?(?=/|$)")
+# Ad iframes in one browser only (2026-12-04: seven NFL team sites - Google Ad Manager filled six slots in Ladybird and
+# none in Chromium; the iframes have no id in the map, but they have the standard IAB ad sizes). Not compared: the
+# slot around such an iframe is an explanation for the ancestors (like AD_SLOT)
+AD_SIZES = {(728, 90), (970, 90), (970, 250), (300, 250), (336, 280), (300, 600), (160, 600), (120, 600), (320, 50),
+            (320, 100), (300, 50), (468, 60), (250, 250), (200, 200), (300, 100), (320, 480)}
+
+
+def ad_frames(own: dict, other: dict) -> set:
+    """Keys of iframes with an ad size in ``own`` that the other map lacks or has with another size."""
+    out = set()
+    for k, e in own.items():
+        if e["tag"] != "iframe" or (round(e["w"]), round(e["h"])) not in AD_SIZES:
+            continue
+        o = other.get(k)
+        if o is None or abs(o["w"] - e["w"]) >= 8 or abs(o["h"] - e["h"]) >= 8:
+            out.add(k)
+    return out
+
+
 # Only the first three screens in the reference - further down lazy loading and time-dependent content differ
 DEPTH = 2700
 
@@ -288,6 +308,10 @@ def compare(lb_rows: list | None, ref_rows: list | None, ref_reload_rows: list |
         for k in paired
         if C[k]["cva"] and (abs(L[k]["h"] - C[k]["h"]) >= 24 or abs(L[k]["w"] - C[k]["w"]) >= 24)
     }
+    ads = ad_frames(L, C) | ad_frames(C, L)
+    for k, kind in list(kinds.items()):
+        if kind in ("missing", "extra", "width", "height") and any(a.startswith(k + "/") for a in ads):
+            kinds[k] = "ad"
     causes = []
     for k, kind in kinds.items():
         c, lb = C[k], L[k]
