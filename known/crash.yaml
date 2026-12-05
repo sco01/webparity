@@ -160,6 +160,6 @@
 # with an end edge, one with a space and an empty inline: reorder_bidi_fragments computes position.offset - first.offset
 # below zero (line_box.rs:329). Seen on documentationmonster.com (ul.share-buttons) and sdxcentral.com.
 - id: bidi-isolate-line-box-underflow
-  issue: "draft:linebox-bidi-isolate-trailing-edge"
+  issue: "#17102"
   text: "panic in line_box.rs (reorder_bidi_fragments, index out of bounds) for an isolating inline with edged inline boxes"
   prefix: ["crash:line_box.rs: index out of bounds"]
