@@ -155,3 +155,11 @@
     const pics = document.querySelectorAll('.slick-cloned picture');
     for (const p of pics) if (p.querySelector('source[media][srcset]') && p.querySelector('img')) return 'slick-cloned picture with source[media]';
     return false;
+
+# An isolating inline (<bdi>, dir="ltr", the UA's unicode-bidi: isolate on a div or ul made inline) holding inline boxes
+# with an end edge, one with a space and an empty inline: reorder_bidi_fragments computes position.offset - first.offset
+# below zero (line_box.rs:329). Seen on documentationmonster.com (ul.share-buttons) and sdxcentral.com.
+- id: bidi-isolate-line-box-underflow
+  issue: "draft:linebox-bidi-isolate-trailing-edge"
+  text: "panic in line_box.rs (reorder_bidi_fragments, index out of bounds) for an isolating inline with edged inline boxes"
+  prefix: ["crash:line_box.rs: index out of bounds"]
