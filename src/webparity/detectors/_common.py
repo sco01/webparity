@@ -93,7 +93,10 @@ def resource_key(u: str) -> str:
         return u
     segments = [x for x in p.path.split("/") if x]
     name = segments[-1] if segments else ""
-    name = re.sub(r"[0-9a-f]{12,}", "H", re.sub(r"\d{4,}", "N", name.lower()))
+    # NB: Hex strings first: a content hash like 315f7c1369585af6 holds a run of digits, and replacing that first
+    #     split the hash so it never matched (2026-12-05: change.org, planetsport.com, the same chunks with other
+    #     hashes counted as missing).
+    name = re.sub(r"\d{4,}", "N", re.sub(r"[0-9a-f]{12,}", "H", name.lower()))
     return f"{p.hostname or ''}/{name}"
 
 
