@@ -447,6 +447,12 @@ def compare_css(h, a: dict, b: dict, da: dict, db: dict, differing: list[str]) -
                 )
                 if v:
                     lb_props[prop] = v
+        # Ladybird's rule has declarations but none of the reference's properties: a different rule under the same
+        # selector, not dropped declarations. Atomic CSS-in-JS names its classes in insertion order, so one extra rule
+        # in either browser shifts every later class name (2026-12-05: obs.no's .o6 was border-left-color in Chromium,
+        # border-right-color in Ladybird, after one extra transition-duration rule in Ladybird)
+        if (da.get(k) or {}).get("p") and not set(lb_props) & set(ref_props):
+            continue
         for prop, v in ref_props.items():
             if prop in CSS_REFERENCE_INTERNAL:
                 continue

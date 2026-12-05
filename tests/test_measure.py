@@ -154,6 +154,19 @@ def test_compare_css_groups_and_supports():
     ]
 
 
+def test_compare_css_skips_a_different_rule_under_the_same_selector():
+    a, b = {"k1": "x", "k2": "y"}, {"k1": "z", "k2": "w"}
+    # k1: atomic class names shifted by one rule - Ladybird's .o6 is another declaration; k2: a real drop
+    da = {"k1": {"sel": ".o6", "p": {"border-right-color": "red"}}, "k2": {"sel": ".o7", "p": {}}}
+    db = {
+        "k1": {"sel": ".o6", "p": {"border-left-color": "red"}},
+        "k2": {"sel": ".o7", "p": {"background-image": "-webkit-radial-gradient(red, blue)"}},
+    }
+    h = FakeHandle({js.CSS_STEP3: {}, js.CSS_SUPPORTS: [True]})
+    result = measure.compare_css(h, a, b, da, db, ["k1", "k2"])
+    assert [d["property"] for d in result["dropped"]] == ["background-image"]
+
+
 def test_meet_waits_for_every_browser(bundle):
     shared: dict = {}
     results = {}
