@@ -601,3 +601,13 @@ def test_import_gallery(env):
     kept = db.one("SELECT * FROM issues WHERE number = 250")
     assert (kept["state"], kept["closed"], kept["closed_by"]) == ("closed", "2026-11-22", "#9")
     assert (kept["verified"], kept["verified_result"]) == ("2026-11-23", "fixed")
+
+    # Closed in the gallery too, but its row names no PR: the watch's closed_by stays
+    index.write_text(
+        index.read_text().replace(
+            "| [#250](u) | 2026-11-01 | open |", "| [#250](u) | 2026-11-01 | closed (completed) 2026-11-22 |"
+        )
+    )
+    import_gallery(config, db, gallery)
+    kept = db.one("SELECT * FROM issues WHERE number = 250")
+    assert (kept["state"], kept["closed"], kept["closed_by"]) == ("closed", "2026-11-22", "#9")

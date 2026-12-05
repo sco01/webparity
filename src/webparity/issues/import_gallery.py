@@ -260,6 +260,10 @@ def _import_issue(config, db, gallery, cases_root, number, filed, status, title,
         values = list(values)
         if current["state"] in CLOSED_STATES and values[2] not in CLOSED_STATES:
             values[2], values[6], values[7] = current["state"], current["closed"], current["closed_by"]
+        elif current["state"] in CLOSED_STATES:
+            # Closed in both, but the INDEX row often names no PR: keep what the watch found (clearing it made the
+            # next night's watch report the issue as changed again)
+            values[6], values[7] = values[6] or current["closed"], values[7] or current["closed_by"]
         if not values[8]:
             values[8], values[9] = current["verified"], current["verified_result"]
         db.x(
