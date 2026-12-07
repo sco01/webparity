@@ -163,3 +163,11 @@
   issue: "#17102"
   text: "panic in line_box.rs (reorder_bidi_fragments, index out of bounds) for an isolating inline with edged inline boxes"
   prefix: ["crash:line_box.rs: index out of bounds"]
+
+# A parent calls history.replaceState() on a same-origin iframe's new document right after activate_history_entry makes
+# it active, before the queued updateDocument task initializes its Navigation API entries (current entry index −1).
+# Seen on xt.com (micro-app's iframe sandbox polls contentWindow.document, then replaceState).
+- id: iframe-replacestate-before-navigation-entries
+  issue: "draft:iframe-replacestate-before-navigation-entries"
+  text: "panic in navigation.rs (current_entry_index != -1) when a parent calls replaceState on an iframe's just-activated document"
+  prefix: ["crash:navigation.rs: assertion failed: self.current_entry_index.get() != -N"]
