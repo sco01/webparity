@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import socket
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -43,6 +44,18 @@ class Proxy:
 
     def status(self) -> dict:
         return self._call("GET", "/status")
+
+    def reachable(self, timeout: float = 5.0) -> bool:
+        """Whether both the proxy port and its control port answer. After a host reboot a proxy can be left in a dead
+        network namespace (2026-12-06): every visit then failed in 10 s and still counted as a visit."""
+        host, _, port = self.address.rpartition(":")
+        try:
+            with socket.create_connection((host, int(port)), timeout=timeout):
+                pass
+            self.status()
+        except (OSError, ValueError, ProxyError):
+            return False
+        return True
 
     def spki(self) -> str | None:
         p = self.ca_dir / "proxy-ca.spki"

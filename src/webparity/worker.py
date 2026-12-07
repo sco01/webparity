@@ -3,8 +3,9 @@
 
 Every visit gets new sessions, so it starts without the cookies, storage and cache of earlier visits (see
 ``Session``; Chromium kept them until its session ended, Firefox and Ladybird for good, 2026-11-23). The worker
-pauses during the quiet hours (the nightly build and regression watch get the CPU) and while the load average is
-above ``worker.max_load``. A stop file (``<data>/stop-workers``) makes every worker finish its visit and wait.
+pauses during the quiet hours (the nightly build and regression watch get the CPU), while the load average is
+above ``worker.max_load`` and while the recording proxy doesn't answer. A stop file (``<data>/stop-workers``) makes
+every worker finish its visit and wait.
 """
 
 from __future__ import annotations
@@ -159,6 +160,7 @@ def run(config: dict, once: bool = False, worker_name: str | None = None) -> int
     known, known_loaded = None, 0.0
     discoverer = Discoverer(db, config)
     visits = 0
+    proxy_down = False
     while not stopping:
         if stop_file.exists() or in_quiet_hours(config) or overloaded(config):
             browsers.stop()
@@ -166,6 +168,20 @@ def run(config: dict, once: bool = False, worker_name: str | None = None) -> int
                 return 0
             time.sleep(30)
             continue
+        if proxy is not None and not proxy.reachable():
+            # Without the proxy every page fails at once: wait instead of using up the queue (2026-12-06: 17,600 empty
+            # visits from two workers whose proxies were in a dead network namespace)
+            if not proxy_down:
+                log.error("the proxy at %s doesn't answer; no visits until it does", proxy.address)
+                proxy_down = True
+            browsers.stop()
+            if once:
+                return 1
+            time.sleep(60)
+            continue
+        if proxy_down:
+            log.info("the proxy answers again")
+            proxy_down = False
         db.release_stale()
         site = db.claim(worker_name, exclude=config["worker"].get("exclude"))
         if site is None:
@@ -180,6 +196,16 @@ def run(config: dict, once: bool = False, worker_name: str | None = None) -> int
             handles = browsers.get()
             bundle = visit_mod.visit(site["url"], config, handles, proxy=proxy, known=known)
             browsers.after_visit(bundle)
+            if proxy is not None and not bundle.data.get("recorded"):
+                # The proxy went away after the check above: like a network outage, not the site's fault
+                log.error("%s: the proxy couldn't record (%s); waiting", site["domain"], bundle.data.get("proxy_error"))
+                browsers.stop()
+                db.x(
+                    "UPDATE sites SET status = 'queued', worker = NULL, attempts = MAX(0, attempts - 1) WHERE id = ?",
+                    (site["id"],),
+                )
+                time.sleep(60)
+                continue
             unreached = page_unreached(bundle)
             if unreached:
                 if not network_up():

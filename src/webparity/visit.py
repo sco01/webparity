@@ -170,6 +170,8 @@ def visit(
             recording = True
         except ProxyError as exc:
             bundle.data["proxy_error"] = str(exc)
+        # The worker doesn't count a visit the proxy couldn't record (see worker.run)
+        bundle.data["recorded"] = recording
     shared: dict = {}
     timings: dict[str, float] = {}
     try:
