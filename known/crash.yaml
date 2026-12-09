@@ -168,7 +168,7 @@
 # it active, before the queued updateDocument task initializes its Navigation API entries (current entry index −1).
 # Seen on xt.com (micro-app's iframe sandbox polls contentWindow.document, then replaceState).
 - id: iframe-replacestate-before-navigation-entries
-  issue: "draft:iframe-replacestate-before-navigation-entries"
+  issue: "#17725"
   text: "panic in navigation.rs (current_entry_index != -1) when a parent calls replaceState on an iframe's just-activated document"
   prefix: ["crash:navigation.rs: assertion failed: self.current_entry_index.get() != -N"]
 
@@ -176,6 +176,6 @@
 # channel its bytes arrive through, and Response::clone() verifies that it never clones such a body. Seen on
 # zoneatlas sites (Next.js + Workbox sw.js) once service workers were enabled by default.
 - id: navigation-preload-response-clone
-  issue: "draft:navigation-preload-response-clone"
+  issue: "#17726"
   text: "VERIFY in Response::clone() (FetchByteChannel) when a service worker clones event.preloadResponse"
   prefix: ["crash:VERIFY !m_body->bytes().has<NonnullRefPtr<Engine::FetchByteChannel>>() @ Responses.cpp"]
