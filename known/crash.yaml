@@ -179,3 +179,12 @@
   issue: "#17726"
   text: "VERIFY in Response::clone() (FetchByteChannel) when a service worker clones event.preloadResponse"
   prefix: ["crash:VERIFY !m_body->bytes().has<NonnullRefPtr<Engine::FetchByteChannel>>() @ Responses.cpp"]
+
+# An <object> whose data is set again (same value) while its first navigation is still underway, on a page that got a
+# new WebContent process: both navigations are told to reuse the initial about:blank Window, and the second document
+# finds that Window's Navigation API entries already initialized. Seen on medallionlabs.com (jQuery sets data on four
+# SVG <object>s); webparity's reload step hits it.
+- id: object-data-reset-window-reuse
+  issue: "draft:object-data-reset-window-reuse"
+  text: "panic in navigation.rs (entry_list is empty) when an <object>'s data is set again while it loads, in a new process"
+  prefix: ["crash:navigation.rs: assertion failed: self.entry_list.borrow().is_empty()"]
