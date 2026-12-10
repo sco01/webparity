@@ -5,8 +5,8 @@ Rules (each fires at most one alert at a time):
 
 ``low_rate``
     Fewer visits in the last hour than ``alerts.min_visits_per_hour``. Not while the last hour overlaps the quiet
-    hours (``worker.quiet_hours``) or a nightly run, not in the first hour after the first visit ever, and not
-    before any visit.
+    hours (``worker.quiet_hours``) or a nightly run, not while the workers are paused (``<data>/stop-workers``
+    exists), not in the first hour after the first visit ever, and not before any visit.
 ``nightly_failed``
     The latest nightly run (``runs`` row of kind ``nightly``) ended with a status other than ``ok``, or there is no
     successful nightly run in the last 26 hours. A run still ``running`` is not a failure by itself.
@@ -120,6 +120,8 @@ def check_low_rate(config: dict, db, now: float) -> Alert | None:
     minimum = int((config.get("alerts") or {}).get("min_visits_per_hour") or 0)
     if minimum <= 0:
         return None
+    if config.get("data_dir") and (Path(config["data_dir"]) / "stop-workers").exists():
+        return None  # paused on purpose
     first = metrics.first_visit(db)
     if first is None or now - first < 3600:
         return None

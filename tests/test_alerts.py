@@ -6,6 +6,7 @@ import threading
 import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -113,6 +114,15 @@ def test_low_rate_not_during_or_just_after_a_nightly_run(config, db):
     assert alerts.check_low_rate(config, db, local(4, 22)).rule == "low_rate"
     db.x("UPDATE runs SET finished = NULL, status = 'running'")
     assert alerts.check_low_rate(config, db, local(6, 0)) is None  # still running
+
+
+def test_low_rate_not_while_paused(config, db):
+    add_visits(db, local(0) - 6 * 3600, 20)
+    stop = Path(config["data_dir"]) / "stop-workers"
+    stop.touch()
+    assert alerts.check_low_rate(config, db, local(6, 0)) is None
+    stop.unlink()
+    assert alerts.check_low_rate(config, db, local(6, 0)).rule == "low_rate"
 
 
 def test_quiet_hours_as_string_and_across_midnight(config):
