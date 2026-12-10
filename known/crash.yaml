@@ -193,6 +193,6 @@
 # update_cursor the render state says layout is out of date, and Node::layout_node's staleness VERIFY fails. Timing
 # dependent, no reduced case. The same VERIFY via the editing insertHTML path was #17304 (fixed).
 - id: update-cursor-layout-out-of-date
-  issue: "draft:update-cursor-layout-out-of-date"
+  issue: "#17840"
   text: "VERIFY LayoutOutOfDate in EventHandler::update_cursor on a mouse move after a wheel scroll"
   prefix: ["crash:VERIFY staleness != KnownLayoutStaleness::LayoutOutOfDate @ Node.cpp"]
