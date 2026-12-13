@@ -169,6 +169,7 @@
 # Seen on xt.com (micro-app's iframe sandbox polls contentWindow.document, then replaceState).
 - id: iframe-replacestate-before-navigation-entries
   issue: "#17725"
+  fixed: "42a1c5bf57c"
   text: "panic in navigation.rs (current_entry_index != -1) when a parent calls replaceState on an iframe's just-activated document"
   prefix: ["crash:navigation.rs: assertion failed: self.current_entry_index.get() != -N"]
 
@@ -194,5 +195,6 @@
 # dependent, no reduced case. The same VERIFY via the editing insertHTML path was #17304 (fixed).
 - id: update-cursor-layout-out-of-date
   issue: "#17840"
+  fixed: "ca94dbd4cfe"
   text: "VERIFY LayoutOutOfDate in EventHandler::update_cursor on a mouse move after a wheel scroll"
   prefix: ["crash:VERIFY staleness != KnownLayoutStaleness::LayoutOutOfDate @ Node.cpp"]
