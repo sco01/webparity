@@ -1929,3 +1929,23 @@
       if (r.width > g.width + 1) return 'marquee ' + Math.round(r.width) + '/' + Math.round(g.width);
     }
     return false;
+
+# A number line-height is rounded to the nearest 1/64 px, which can come out above the exact value (Bootstrap 3's
+# 1.42857143 at 16 px: 22.859375 in LB, 22.84375 in CR, 22.85 in FF), so lines that just fit a fixed height overflow it.
+# brahe.fi: a 3-column mega-menu 160 px high fits 6 links per column, the 19th goes into a 4th column off screen.
+# Runs in Ladybird: a multi-column box with a fixed height and a child beyond its right edge.
+- id: line-height-rounds-up-multicol
+  issue: "draft:line-height-rounds-up"
+  text: "a number line-height is rounded up to 1/64 px, so a fixed-height multi-column box gets an extra column"
+  prefix: ["mobile-overflow", "overflow", "mobile-layout:", "layout:"]
+  run_in: ladybird
+  js: |
+    let n = 0;
+    for (const e of document.body.querySelectorAll('*')) {
+      if (++n > 5000) break;
+      const s = getComputedStyle(e);
+      if (s.columnCount === 'auto' || !/px$/.test(s.height)) continue;
+      const r = e.getBoundingClientRect();
+      for (const c of e.children) if (c.getBoundingClientRect().left >= r.right - 1 && c.getBoundingClientRect().width > 0) return 'multicol ' + s.columnCount + ' cols, h ' + s.height + ', line-height ' + s.lineHeight;
+    }
+    return false;
