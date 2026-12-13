@@ -1899,7 +1899,7 @@
 # so the item (and the page) gets wider than the grid (also.com: a text box spanning six 1fr columns, 2112 px instead of
 # 515). Runs in Ladybird: a grid item with a fit-content min-width that sticks out of its grid container.
 - id: grid-min-width-fit-content
-  issue: "draft:grid-min-width-fit-content"
+  issue: "#18175"
   text: "a grid item with min-width: fit-content sizes its track to its max-content width"
   prefix: ["mobile-overflow", "overflow", "mobile-layout:", "layout:"]
   run_in: ladybird
