@@ -1894,3 +1894,22 @@
   js: |
     const n = Array.from(document.querySelectorAll('form [style]')).filter(e => /\b(rigth|letf|dislpay)\s*:|display:\s*nonee/.test(e.getAttribute('style'))).length;
     return n ? n + ' form fields with randomized, partly misspelled inline styles (honeypot)' : false;
+
+# A grid item with min-width: fit-content and an auto or percentage width sizes its track to its max-content width,
+# so the item (and the page) gets wider than the grid (also.com: a text box spanning six 1fr columns, 2112 px instead of
+# 515). Runs in Ladybird: a grid item with a fit-content min-width that sticks out of its grid container.
+- id: grid-min-width-fit-content
+  issue: "draft:grid-min-width-fit-content"
+  text: "a grid item with min-width: fit-content sizes its track to its max-content width"
+  prefix: ["mobile-overflow", "overflow", "mobile-layout:", "layout:"]
+  run_in: ladybird
+  js: |
+    let n = 0;
+    for (const e of document.body.querySelectorAll('*')) {
+      if (++n > 5000) break;
+      const p = e.parentElement;
+      if (!p || !/grid/.test(getComputedStyle(p).display) || getComputedStyle(e).minWidth !== 'fit-content') continue;
+      const r = e.getBoundingClientRect(), g = p.getBoundingClientRect();
+      if (r.right > g.right + 1) return p.tagName.toLowerCase() + '>' + e.tagName.toLowerCase() + ' ' + Math.round(r.width) + '/' + Math.round(g.width);
+    }
+    return false;
