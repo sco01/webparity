@@ -1913,3 +1913,19 @@
       if (r.right > g.right + 1) return p.tagName.toLowerCase() + '>' + e.tagName.toLowerCase() + ' ' + Math.round(r.width) + '/' + Math.round(g.width);
     }
     return false;
+
+# A <marquee> without a width shrinks to its contents (inline-block per the HTML rendering section); Chromium and
+# Firefox give it the available width (-webkit-fill-available / -moz-available, whatwg/html#10249). A long ticker then
+# widens the page (CMC Global's sites: icmci.org 9427 px). Runs in Ladybird: a marquee wider than its parent.
+- id: marquee-shrink-to-fit
+  issue: "draft:marquee-width"
+  text: "a <marquee> without a width shrinks to its contents instead of filling the line"
+  prefix: ["mobile-overflow", "overflow", "mobile-layout:", "layout:"]
+  run_in: ladybird
+  js: |
+    for (const m of document.querySelectorAll('marquee')) {
+      const p = m.parentElement; if (!p) continue;
+      const r = m.getBoundingClientRect(), g = p.getBoundingClientRect();
+      if (r.width > g.width + 1) return 'marquee ' + Math.round(r.width) + '/' + Math.round(g.width);
+    }
+    return false;
