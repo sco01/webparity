@@ -2030,3 +2030,15 @@
   js: |
     const f = document.querySelector('iframe#mailpoet_form_iframe, iframe.mailpoet_form_iframe');
     return f ? 'MailPoet form frame, ' + Math.round(f.getBoundingClientRect().height) + ' px' : false;
+
+# 2026-12-14: Salient's #header-space (WordPress theme, div.ocm-effect-wrap-inner > #header-space) is set from the
+# header's height by a debounced resize handler. After the mobile step's switch from 1440 to 390 px, Ladybird and
+# Firefox set it to the mobile header height (cafeu.dk 63 and 64 px, the same as a page loaded at 390 px: 65), while
+# the Chromium reference under viewport emulation sets it to 142-167. Not a Ladybird bug.
+- id: salient-header-space-after-viewport-switch
+  issue: "not-a-bug:reference-viewport-switch"
+  text: "Salient's #header-space after the switch to mobile width: Ladybird and Firefox match, the Chromium reference differs"
+  prefix: ["mobile-layout:"]
+  js: |
+    const s = document.querySelector('.ocm-effect-wrap-inner > #header-space, #header-space[data-header-mobile-fixed]');
+    return s ? 'Salient #header-space ' + Math.round(s.getBoundingClientRect().height) + ' px' : false;

@@ -105,7 +105,9 @@
 # Class 4 until a page with a visible effect turns up. Runs in the reference browser: a column flex with a percentage
 # row-gap and ≥ 2 visible children.
 - id: percent-row-gap-in-auto-height-column-flex
-  issue: "draft:percent-rowgap"
+  issue: "#18267"
+  fixed: "edfb79ab9ee"
+  mobile: true
   text: "a percentage row-gap in a column flex with auto height is resolved against the height (Chromium/Firefox: 0)"
   prefix: ["layout:", "mobile-layout:", "image-differs", "less-content", "shorter-page", "overflow"]
   js: |
