@@ -2014,7 +2014,7 @@
 # height: 100% throughout, so html/body don't fill the frame and the widget is 687 px instead of 425
 # (leathermaster.se).
 - id: about-blank-navigated-quirks-flipbook
-  issue: "draft:about-blank-navigated-quirks"
+  issue: "#18402"
   text: "An iframe navigated to about:blank is no-quirks in Ladybird; the 3D FlipBook frame then sizes the book wrongly"
   prefix: ["layout:", "mobile-layout:"]
   js: |
@@ -2024,7 +2024,7 @@
 # 2026-12-14: Ladybird fires an iframe's load event after a message the frame posted from its own load event, so
 # MailPoet's form frame (listener added in onload) never gets its height: 150 px instead of 81 (locusmag.com).
 - id: iframe-load-after-posted-message-mailpoet
-  issue: "draft:iframe-load-after-posted-message"
+  issue: "#18401"
   text: "The iframe load event comes after the frame's posted message; MailPoet's form frame keeps its default 150 px"
   prefix: ["layout:", "mobile-layout:"]
   js: |
