@@ -1960,3 +1960,16 @@
   js: |
     const f = document.querySelector('iframe.ld-app-cont, iframe[data-ld-type="inpage"]');
     return f ? 'Leadoo frame at ' + Math.round(f.getBoundingClientRect().top) + ' px' : false;
+
+# 2026-12-14: the Groweo widget (engine.groweo.com in a cross-origin iframe under div#gw-inpage-*) grows when its app
+# renders, which waits for animation frames. Chromium throttles rAF in off-screen cross-origin frames and Firefox in
+# all off-screen frames, so the frame stays at its initial 150-240 px below the fold; Ladybird does not throttle, so it
+# is full height at load (hamina-asunnot.fi 825, trampolinpark.fi 779). Scrolled into view all three reach the same
+# height. Not a rendering bug (throttling is optional).
+- id: offscreen-frame-raf-not-throttled-groweo
+  issue: "not-a-bug:offscreen-frame-raf-not-throttled"
+  text: "Groweo's frame renders at load in Ladybird; Chromium and Firefox throttle rAF in off-screen frames until scrolled to"
+  prefix: ["layout:", "mobile-layout:"]
+  js: |
+    const f = document.querySelector('[id^="gw-inpage"] iframe[src*="groweo.com"]');
+    return f ? 'Groweo frame at ' + Math.round(f.getBoundingClientRect().top) + ' px' : false;
