@@ -1973,3 +1973,38 @@
   js: |
     const f = document.querySelector('[id^="gw-inpage"] iframe[src*="groweo.com"]');
     return f ? 'Groweo frame at ' + Math.round(f.getBoundingClientRect().top) + ' px' : false;
+
+# 2026-12-14: the same pattern with other cross-origin widgets that size themselves from inside the frame (Octany's
+# product frame 546 vs 101 px on skma.se, FareHarbor 1920 vs 100 on joulupukki.fi, Acuity 1542 vs 680 on
+# fjordensauna.no, virtuaaliapuri reviews 554 vs 1 on uudenmaanikkunapalvelu.fi). Ladybird and Firefox have the full
+# height at load; Chromium keeps the frame small while it is below the fold and reaches the same height once scrolled to.
+- id: offscreen-frame-raf-not-throttled-widgets
+  issue: "not-a-bug:offscreen-frame-raf-not-throttled"
+  text: "A self-sizing cross-origin widget frame below the fold; Chromium keeps it small until scrolled to (Ladybird and Firefox match)"
+  prefix: ["layout:", "mobile-layout:"]
+  js: |
+    const sel = 'iframe.octany-widget-iframe[src*="product-frame"], iframe[src*="fareharbor.com/embeds"], ' +
+      'iframe[src*="acuityscheduling.com"], iframe[src*="virtuaaliapuri.com"]';
+    const f = [...document.querySelectorAll(sel)].find(f => f.getBoundingClientRect().top + scrollY > innerHeight);
+    return f ? 'widget frame ' + f.src.split('/')[2] + ' at ' + Math.round(f.getBoundingClientRect().top + scrollY) + ' px' : false;
+
+# 2026-12-14: the kuntarekry.fi job list (iframe#kuntarekry-jobs, height attribute set from a message) is 800 px in
+# Ladybird and Firefox at load and 1354-1627 in Chromium, which sizes it while it is still below the fold. Scrolled
+# into view all three set it to ~1625 px (vvy.fi). Timing, not a rendering bug.
+- id: offscreen-frame-resize-timing-kuntarekry
+  issue: "not-a-bug:offscreen-frame-resize-timing"
+  text: "kuntarekry's job-list frame is resized only once visible in Ladybird and Firefox, earlier in Chromium; all end equal"
+  prefix: ["layout:", "mobile-layout:"]
+  js: |
+    const f = document.querySelector('iframe#kuntarekry-jobs, iframe[src*="kuntarekry.fi"][src*="format=embed"]');
+    return f ? 'kuntarekry frame at ' + Math.round(f.getBoundingClientRect().top + scrollY) + ' px' : false;
+
+# 2026-12-14: WooPayments' express checkout (a Stripe "accessory" frame in #wcpay-express-checkout-element) is 56 px
+# in Ladybird and Firefox and 8 px in the headless Chromium reference, where the wallet button it holds is not offered.
+- id: stripe-express-checkout-reference-only
+  issue: "not-a-bug:stripe-express-checkout-reference-only"
+  text: "Stripe's express checkout frame is empty in the Chromium reference only (Ladybird and Firefox show the 56 px button)"
+  prefix: ["layout:", "mobile-layout:"]
+  js: |
+    const f = document.querySelector('#wcpay-express-checkout-element iframe[src*="js.stripe.com"]');
+    return f ? 'Stripe express checkout frame ' + Math.round(f.getBoundingClientRect().height) + ' px' : false;
