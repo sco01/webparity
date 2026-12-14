@@ -2008,3 +2008,25 @@
   js: |
     const f = document.querySelector('#wcpay-express-checkout-element iframe[src*="js.stripe.com"]');
     return f ? 'Stripe express checkout frame ' + Math.round(f.getBoundingClientRect().height) + ' px' : false;
+
+# 2026-12-14: an iframe navigated to about:blank (src set to "" after insertion) gets a no-quirks document in
+# Ladybird and a quirks one in Chromium and Firefox. The 3D FlipBook plugin builds its book into such a frame with
+# height: 100% throughout, so html/body don't fill the frame and the widget is 687 px instead of 425
+# (leathermaster.se).
+- id: about-blank-navigated-quirks-flipbook
+  issue: "draft:about-blank-navigated-quirks"
+  text: "An iframe navigated to about:blank is no-quirks in Ladybird; the 3D FlipBook frame then sizes the book wrongly"
+  prefix: ["layout:", "mobile-layout:"]
+  js: |
+    const f = document.querySelector('._3d-flip-book .book-widget iframe[title="View"]');
+    return f ? '3D FlipBook frame, ' + Math.round(f.getBoundingClientRect().height) + ' px' : false;
+
+# 2026-12-14: Ladybird fires an iframe's load event after a message the frame posted from its own load event, so
+# MailPoet's form frame (listener added in onload) never gets its height: 150 px instead of 81 (locusmag.com).
+- id: iframe-load-after-posted-message-mailpoet
+  issue: "draft:iframe-load-after-posted-message"
+  text: "The iframe load event comes after the frame's posted message; MailPoet's form frame keeps its default 150 px"
+  prefix: ["layout:", "mobile-layout:"]
+  js: |
+    const f = document.querySelector('iframe#mailpoet_form_iframe, iframe.mailpoet_form_iframe');
+    return f ? 'MailPoet form frame, ' + Math.round(f.getBoundingClientRect().height) + ' px' : false;
