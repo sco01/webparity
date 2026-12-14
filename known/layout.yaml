@@ -1949,3 +1949,14 @@
       for (const c of e.children) if (c.getBoundingClientRect().left >= r.right - 1 && c.getBoundingClientRect().width > 0) return 'multicol ' + s.columnCount + ' cols, h ' + s.height + ', line-height ' + s.lineHeight;
     }
     return false;
+
+# 2026-12-14: an implicit-root IntersectionObserver in a same-origin iframe ignores the frame's position and viewport,
+# so everything in the frame counts as visible. The Leadoo chat bot writes its app into such a frame and starts the
+# conversation at load, below the fold, so the frame is taller than in the reference (k-lataus.fi, lahitaksi.fi).
+- id: iframe-io-same-origin-leadoo
+  issue: "draft:iframe-io-same-origin"
+  text: "IntersectionObserver in a same-origin iframe sees off-screen targets; the Leadoo bot starts below the fold"
+  prefix: ["layout:", "mobile-layout:"]
+  js: |
+    const f = document.querySelector('iframe.ld-app-cont, iframe[data-ld-type="inpage"]');
+    return f ? 'Leadoo frame at ' + Math.round(f.getBoundingClientRect().top) + ' px' : false;
