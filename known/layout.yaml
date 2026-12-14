@@ -1918,7 +1918,7 @@
 # Firefox give it the available width (-webkit-fill-available / -moz-available, whatwg/html#10249). A long ticker then
 # widens the page (CMC Global's sites: icmci.org 9427 px). Runs in Ladybird: a marquee wider than its parent.
 - id: marquee-shrink-to-fit
-  issue: "draft:marquee-width"
+  issue: "#18270"
   text: "a <marquee> without a width shrinks to its contents instead of filling the line"
   prefix: ["mobile-overflow", "overflow", "mobile-layout:", "layout:"]
   run_in: ladybird
@@ -1935,7 +1935,7 @@
 # brahe.fi: a 3-column mega-menu 160 px high fits 6 links per column, the 19th goes into a 4th column off screen.
 # Runs in Ladybird: a multi-column box with a fixed height and a child beyond its right edge.
 - id: line-height-rounds-up-multicol
-  issue: "draft:line-height-rounds-up"
+  issue: "#18272"
   text: "a number line-height is rounded up to 1/64 px, so a fixed-height multi-column box gets an extra column"
   prefix: ["mobile-overflow", "overflow", "mobile-layout:", "layout:"]
   run_in: ladybird
@@ -1954,7 +1954,7 @@
 # so everything in the frame counts as visible. The Leadoo chat bot writes its app into such a frame and starts the
 # conversation at load, below the fold, so the frame is taller than in the reference (k-lataus.fi, lahitaksi.fi).
 - id: iframe-io-same-origin-leadoo
-  issue: "draft:iframe-io-same-origin"
+  issue: "#18271"
   text: "IntersectionObserver in a same-origin iframe sees off-screen targets; the Leadoo bot starts below the fold"
   prefix: ["layout:", "mobile-layout:"]
   js: |
