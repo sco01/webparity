@@ -526,14 +526,54 @@ def wheel(h) -> dict:
         pointer_away(h)
 
 
+def settle_mobile(h, timeout: float = 8, reload_timeout: float = 14, minimum: float = 2.5) -> dict:
+    """Waits after the switch to mobile width until no image in the viewport is loading and what is shown (sources,
+    page height, element count) is unchanged for two polls, at least ``minimum`` seconds - the old fixed wait, so no
+    page is measured earlier than before (2026-12-15: lowes.com's <picture> sources switched after 4 s, bcbsm.com
+    reloaded itself and was measured half loaded). A page that reloaded on the switch (the marker set before it is
+    gone) gets ``reload_timeout``. Polls are counted rather than timed, so a page that never settles costs at most the
+    timeout."""
+    t0, previous, same, reloaded = time.time(), None, 0, False
+    polls = 0
+    while True:
+        time.sleep(0.5)
+        polls += 1
+        try:
+            current = h.js(js.MOBILE_SETTLE, timeout=10)
+        except ERRORS:
+            current = None
+        if isinstance(current, list) and len(current) == 4:
+            reloaded = reloaded or not current[3]
+            key = (current[1], current[2])
+            quiet = current[0] == 0 and current[2] == "complete" and key == previous
+        else:
+            key, quiet = None, False
+        same = same + 1 if quiet else 0
+        previous = key
+        if same >= 2 and polls * 0.5 >= minimum:
+            return {"settle": round(time.time() - t0, 1), "reloaded": reloaded}
+        if polls * 0.5 >= (reload_timeout if reloaded else timeout):
+            return {"settle": round(time.time() - t0, 1), "settled": False, "reloaded": reloaded}
+
+
 def mobile(h, ctx) -> dict:
     """Mobile width (2026-11-09): the viewport 390 x 844 without reloading (media queries switch), the layout map, a
-    screenshot and the horizontal overflow, then back."""
+    screenshot and the horizontal overflow, then back. ``settle`` is how long the page took to settle after the
+    switch (``settle_mobile``); ``reloaded`` that it reloaded itself on the resize."""
     out: dict = {}
     original = tuple(h.viewport) if getattr(h, "viewport", None) else DESKTOP
     try:
+        try:
+            h.js(js.MOBILE_MARK)
+        except ERRORS:
+            pass
         h.set_viewport(*MOBILE)
-        time.sleep(2.5)
+        settled = settle_mobile(h)
+        out["settle"] = settled["settle"]
+        if settled.get("settled") is False:
+            out["settled"] = False
+        if settled["reloaded"]:
+            out["reloaded"] = True
         out["viewport"] = h.js("return [innerWidth, innerHeight]")
         out["overflow"] = h.js(js.OVERFLOW)
         out["viewport_overflow_x"] = h.js("return " + js.VIEWPORT_OVERFLOW_X)
@@ -726,8 +766,12 @@ def run_page_test(h, entry, signatures: list[str]) -> Any:
     original = tuple(h.viewport) if getattr(h, "viewport", None) else DESKTOP
     try:
         if mobile_view:
+            try:
+                h.js(js.MOBILE_MARK)
+            except ERRORS:
+                pass
             h.set_viewport(*MOBILE)
-            time.sleep(2.5)
+            settle_mobile(h)
         value = h.js(entry.script(), timeout=30 if entry.is_async else 20)
         return value if isinstance(value, (bool, int, float, str, list)) or value is None else str(value)[:200]
     except ERRORS as exc:

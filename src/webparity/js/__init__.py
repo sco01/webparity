@@ -12,6 +12,26 @@ comments say which false finding each detail fixed.
 STABLE = """return [document.querySelectorAll('*').length, performance.getEntriesByType('resource').length,
         document.body ? document.body.innerText.length : 0, document.readyState]"""
 
+# The mobile step's settling (2026-12-15): images in the viewport still loading, a fingerprint of what is shown (the
+# chosen sources of images in view, the page height, the element count), readyState, and whether the marker set
+# before the switch survived (a page that reloads itself on the resize loses it; 2026-12-14: bcbsm.com)
+MOBILE_MARK = "window.__webparityMobile = 1; return true"
+MOBILE_SETTLE = r"""
+const vw = innerWidth, vh = innerHeight;
+let pending = 0, h = 0, n = 0;
+for (const img of document.images) {
+  const r = img.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0 || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) continue;
+  if (!img.complete) pending++;
+  const src = img.currentSrc || img.src || '';
+  for (let i = 0; i < src.length; i++) h = (h * 31 + src.charCodeAt(i)) | 0;
+  if (++n >= 300) break;
+}
+const doc = document.documentElement;
+return [pending, n + ':' + h + ':' + (doc ? doc.scrollHeight : 0) + ':' + document.getElementsByTagName('*').length,
+        document.readyState, window.__webparityMobile === 1];
+"""
+
 # The page probe: the same script in every browser. Cheap: no getComputedStyle over the whole page.
 PROBE = r"""
 const cs = Array.from(document.querySelectorAll('canvas'));

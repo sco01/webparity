@@ -1,0 +1,12 @@
+{
+ "detector": "mobile",
+ "must": [
+  "mobile-layout-reloaded"
+ ],
+ "must_not": [
+  "mobile-layout:"
+ ],
+ "categories": {
+  "mobile-layout-reloaded": "info"
+ }
+}

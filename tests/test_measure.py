@@ -223,9 +223,33 @@ def test_mobile_restores_the_viewport(bundle, monkeypatch):
         }
     )
     out = measure.mobile(h, Ctx(bundle))
-    assert out == {"viewport": [390, 844], "overflow": 120, "viewport_overflow_x": "visible", "above": [600, 380]}
+    assert out == {
+        "settle": out["settle"],
+        "settled": False,
+        "viewport": [390, 844],
+        "overflow": 120,
+        "viewport_overflow_x": "visible",
+        "above": [600, 380],
+    }
     assert h.viewports == [measure.MOBILE, measure.DESKTOP]
     assert bundle.has("ladybird-layout-mobile.json.gz") and bundle.has("ladybird-mobile.png")
+
+
+def test_settle_mobile_waits_for_images_and_notices_reloads(monkeypatch):
+    monkeypatch.setattr(measure.time, "sleep", lambda s: None)
+    states = iter([[2, "a", "complete", True], [1, "b", "complete", True]] + [[0, "c", "complete", True]] * 10)
+    h = FakeHandle({js.MOBILE_SETTLE: lambda: next(states)})
+    assert measure.settle_mobile(h)["reloaded"] is False
+    # settled once the images were loaded and the fingerprint held for two more polls (3 + 2 polls, minimum 2.5 s)
+    assert sum(1 for body, _ in h.calls if body == js.MOBILE_SETTLE) == 5
+    # A page that lost the marker reloaded; one that never settles stops at the (longer) reload timeout
+    h = FakeHandle({js.MOBILE_SETTLE: [3, "x", "loading", False]})
+    assert measure.settle_mobile(h, timeout=2, reload_timeout=4) == {
+        "settle": 0.0,
+        "settled": False,
+        "reloaded": True,
+    }
+    assert len(h.calls) == 8
 
 
 def test_run_page_test_mobile_and_errors(monkeypatch):

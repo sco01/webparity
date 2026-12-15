@@ -6,6 +6,9 @@ Signatures:
 - ``mobile-layout:<kind>:<parent display>><display>`` (error): the largest layout group in mobile width that isn't
   already a group in desktop width (when there are one to eight groups), compared only when both browsers had the same
   viewport width.
+- ``mobile-layout-reloaded`` (info): the same, but only one of the browsers reloaded the page on the switch
+  (2026-12-15: bcbsm.com reloads itself on a resize; one browser then shows a fresh mobile load, the other a switched
+  desktop page).
 - ``mobile-overflow`` (error): horizontal overflow in mobile width only in Ladybird.
 - ``mobile-overflow-hidden`` (info): the same, but the viewport can't be scrolled sideways (overflow-x hidden/clip).
 - ``mobile-overflow-above`` (info): the overflow comes only from boxes entirely above the page (2026-11-10: a mobile
@@ -43,15 +46,28 @@ def mobile_findings(bundle) -> list:
         groups = [g for g in result.get("groups") or [] if g["area"] >= MIN_AREA and g["sig"] not in desktop]
         if 0 < len(groups) <= 8:
             g = groups[0]
-            out.append(
-                finding(
-                    f"mobile-layout:{g['sig']}",
-                    f"Layout difference in mobile width ({g['sig']}, {g['count']} elements)",
-                    count=g["count"],
-                    area=g["area"],
-                    examples=g["examples"],
+            if bool(lm.get("reloaded")) != bool(cm.get("reloaded")):
+                out.append(
+                    info(
+                        "mobile-layout-reloaded",
+                        f"Layout difference in mobile width ({g['sig']}), but only one browser reloaded the page"
+                        " on the switch",
+                        sig=g["sig"],
+                        count=g["count"],
+                        reloaded=[bool(lm.get("reloaded")), bool(cm.get("reloaded"))],
+                        examples=g["examples"],
+                    )
                 )
-            )
+            else:
+                out.append(
+                    finding(
+                        f"mobile-layout:{g['sig']}",
+                        f"Layout difference in mobile width ({g['sig']}, {g['count']} elements)",
+                        count=g["count"],
+                        area=g["area"],
+                        examples=g["examples"],
+                    )
+                )
     lo, co = lm.get("overflow"), cm.get("overflow")
     if lo is not None and co is not None and lo > 20 and co <= 20 and lm.get("viewport") == cm.get("viewport"):
         hidden = lm.get("viewport_overflow_x") in ("hidden", "clip")
