@@ -149,6 +149,7 @@
 # during the media switch. The signature is broad, so the JS looks for that markup.
 - id: picture-in-carousel-clone-prune-crash
   issue: "#16997"
+  fixed: "989c15fa014"
   text: "crash in ListOfAvailableImages::prune_to_limits on a resize to phone width (<picture> with <source media> in a slick clone)"
   prefix: ["crash:SIGSEGV in WebContent"]
   js: |

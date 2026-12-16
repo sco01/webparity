@@ -110,6 +110,7 @@
 # ([ng-version]) whose <body> has the class safari.
 - id: angular-cdk-detects-safari
   issue: "#16128"
+  fixed: "7f1e9728835"
   text: "Angular CDK takes Ladybird for Safari (no window.chrome), so the page applies its Safari code paths"
   prefix: ["layout:", "mobile-layout:", "image-differs", "shorter-page", "less-content", "overflow", "mobile-overflow"]
   run_in: ladybird
@@ -122,6 +123,7 @@
 # so Ladybird uploads the image fetched without CORS and the effects don't start (schoolofdata.org).
 - id: img-complete-after-crossorigin-change-curtains
   issue: "#16899"
+  fixed: "989c15fa014"
   text: "img.complete stays true after a crossorigin change; curtains.js uploads the tainted image to WebGL"
   regex: '^script-error:SecurityError: Cannot upload a texture source that is not origin-clean'
   js: |

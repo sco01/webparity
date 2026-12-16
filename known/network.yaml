@@ -145,6 +145,7 @@
 # Ladybird's log.
 - id: post-unsupported-content-encoding
   issue: "#15298"
+  fixed: "b9e40b64de3"
   text: "a POST response with an unsupported Content-Encoding fails to load"
   prefix: ["failed-loads"]
   log: 'Response could not be decoded with its Content-Encoding'

@@ -1,6 +1,7 @@
 
 - id: semicolon-selector-in-top-level-media-split
   issue: "#16929"
+  fixed: "296459e501c"
   text: "a style rule with a semicolon in its selector (an HTML-escaped &gt; in a <style>) inside a top-level @media or @supports block is split into a new rule after the semicolon"
   prefix: ["layout:", "mobile-layout:", "image-differs", "off-page-text", "overflow"]
   js: |

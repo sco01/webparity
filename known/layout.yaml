@@ -962,6 +962,7 @@
 # browser: an animation on that element with a non-visible overflow.
 - id: opacity-animation-on-viewport-element
   issue: "#15533"
+  fixed: "02b17ec01c2"
   text: "an opacity animation on the element whose overflow applies to the viewport → white page"
   prefix: ["image-differs", "empty-root", "blank-page", "less-content", "cookie-banner"]
   js: |
@@ -1144,6 +1145,7 @@
 # taller than 100 px.
 - id: input-inline-size-containment-height
   issue: "#15764"
+  fixed: "c0b9107347e"
   text: "a text input with appearance: none and inline-size containment gets a 150px content height"
   prefix: ["layout:", "mobile-layout:"]
   run_in: ladybird
@@ -1537,6 +1539,7 @@
 # size), so the cards have no images. Replaced elements (Aftonbladet's images with contain: size) are right. Runs in the reference browser: a visible element like that at least 50 px wide.
 - id: aspect-ratio-size-containment-zero
   issue: "#15970"
+  fixed: "044e2308e60"
   text: "a block with aspect-ratio and size containment (contain: size / container-type: size) is 0×0"
   prefix: ["layout:", "mobile-layout:", "image-differs", "shorter-page", "less-content", "broken-images"]
   js: |
@@ -1603,6 +1606,7 @@
 # 16810-kommentar-procentbild).
 - id: svg-ratio-image-in-column-wrap-flex
   issue: "#16810"
+  fixed: "989c15fa014"
   text: "an SVG image with only a viewBox and max-width: 100% is 0 px wide in a shrink-to-fit column wrap flex container"
   prefix: ["layout:", "mobile-layout:", "image-differs"]
   run_in: ladybird
@@ -1626,6 +1630,7 @@
 # as their captions). Runs in Ladybird: such an image clearly narrower than its natural width.
 - id: percent-width-image-with-keyword-height
   issue: "#16809"
+  fixed: "989c15fa014"
   text: "an image with a percentage width and height: fit-content contributes no width to a shrink-to-fit container"
   prefix: ["layout:", "mobile-layout:", "image-differs"]
   run_in: ladybird
@@ -1671,6 +1676,7 @@
 # twice as wide as its text, or a shrink-to-fit one that is clearly wider than its widest item.
 - id: vertical-item-in-column-flexbox-min-content-width
   issue: "#16832"
+  fixed: "624388b52fd"
   text: "a vertical-rl item makes a shrink-to-fit column flexbox as wide as if its text broke after every word"
   prefix: ["layout:", "mobile-layout:", "overflow", "mobile-overflow"]
   run_in: ladybird
@@ -1700,6 +1706,7 @@
 # against 180 x 27). Runs in Ladybird: an SVG image 0 px wide but with a height, as an item of a row flexbox.
 - id: stretched-svg-image-in-shrink-to-fit-row-flexbox
   issue: "#16833"
+  fixed: "989c15fa014"
   text: "a stretched SVG image without a natural size is 0px wide in a shrink-to-fit row flexbox"
   prefix: ["layout:", "mobile-layout:", "image-differs"]
   run_in: ladybird
@@ -1719,6 +1726,7 @@
 # height gives through the natural ratio, in a parent no wider than that.
 - id: stretched-image-keeps-natural-width-in-shrink-to-fit-flexbox
   issue: "#16839"
+  fixed: "624388b52fd"
   text: "an image stretched in a shrink-to-fit row flexbox keeps its natural width instead of following its aspect ratio"
   prefix: ["layout:", "mobile-layout:", "image-differs"]
   run_in: ladybird
@@ -1743,6 +1751,7 @@
 # image with a non-zero left or right whose width is exactly that space, below its natural width and max-width.
 - id: abspos-ratio-only-image-ignores-insets
   issue: "#16841"
+  fixed: "989c15fa014"
   text: "an absolutely positioned SVG image without a natural size takes the containing block's width, ignoring left/right"
   prefix: ["layout:", "mobile-layout:", "image-differs", "overflow", "mobile-overflow"]
   js: |
@@ -1765,6 +1774,7 @@
 # just under a whole pixel and in which one more column of a whole-pixel size would fit at that whole pixel.
 - id: fr-tracks-floored-auto-fill-loses-column
   issue: "#16844"
+  fixed: "624388b52fd"
   text: "1fr grid columns floored to 1/64 px leave a spanning item too narrow, so an exactly fitting auto-fill grid loses a column"
   prefix: ["layout:", "mobile-layout:", "image-differs", "less-content", "shorter-page"]
   run_in: ladybird
@@ -1807,6 +1817,7 @@
 # higher. Runs in the reference.
 - id: abspos-grid-child-overflow-alignment
   issue: "#16915"
+  fixed: "624388b52fd"
   text: "an absolutely positioned grid child larger than its containing block is centered instead of start-aligned"
   prefix: ["layout:", "mobile-layout:"]
   js: |
@@ -1829,6 +1840,7 @@
 
 - id: flex-auto-cross-margins-overflow
   issue: "#16928"
+  fixed: "624388b52fd"
   text: "a flex item with auto cross-axis margins that is larger than its flex line is centered by align-items instead of placed at the start"
   prefix: ["off-page-text", "layout:", "mobile-layout:"]
   js: |
