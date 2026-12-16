@@ -188,6 +188,7 @@
 # SVG <object>s); webparity's reload step hits it.
 - id: object-data-reset-window-reuse
   issue: "#17821"
+  fixed: "4ce539d38fb"
   text: "panic in navigation.rs (entry_list is empty) when an <object>'s data is set again while it loads, in a new process"
   prefix: ["crash:navigation.rs: assertion failed: self.entry_list.borrow().is_empty()"]
 
