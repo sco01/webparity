@@ -97,6 +97,20 @@ def test_low_rate_fires_and_resolves(config, db):
     assert metrics.alerts_open(db) == 0
 
 
+def test_low_rate_resolves_only_above_a_margin(config, db):
+    add_nightly(db, NOW - 7200, "ok", NOW - 6600)
+    add_visits(db, NOW - 3 * 3600, 20, "old")
+    add_visits(db, NOW - 600, 9)
+    notified = Recorder()
+    assert [(a.rule, a.state) for a in alerts.step(config, db, NOW, UP, notified)] == [("low_rate", "firing")]
+    add_visits(db, NOW + 10, 1, "at")  # at the minimum (10): still firing, no flapping
+    assert alerts.step(config, db, NOW + 60, UP, notified) == []
+    add_visits(db, NOW + 70, 1, "above")  # a tenth above it (11): resolved
+    assert [(a.rule, a.state) for a in alerts.step(config, db, NOW + 120, UP, notified)] == [("low_rate", "resolved")]
+    # Not firing again until it is below the minimum itself
+    assert alerts.check_low_rate(config, db, NOW + 180) is None
+
+
 def test_low_rate_not_in_quiet_hours(config, db):
     add_visits(db, local(0) - 6 * 3600, 20)
     for when in (local(1, 30), local(2, 0), local(3, 15)):  # in quiet hours, or the last hour overlaps them

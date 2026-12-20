@@ -4,7 +4,8 @@
 Rules (each fires at most one alert at a time):
 
 ``low_rate``
-    Fewer visits in the last hour than ``alerts.min_visits_per_hour``. Not while the last hour overlaps the quiet
+    Fewer visits in the last hour than ``alerts.min_visits_per_hour`` (once firing, it resolves only a tenth above
+    it). Not while the last hour overlaps the quiet
     hours (``worker.quiet_hours``) or a nightly run, not while the workers are paused (``<data>/stop-workers``
     exists), not in the first hour after the first visit ever, and not before any visit.
 ``nightly_failed``
@@ -128,7 +129,9 @@ def check_low_rate(config: dict, db, now: float) -> Alert | None:
     if overlaps_quiet_hours(config, now - 3600, now) or nightly_overlaps(db, now - 3600, now):
         return None
     count = metrics.visits_last_hour(db, now)
-    if count >= minimum:
+    # Once firing it resolves only a tenth above the minimum, so a rate that hovers around it does not flap
+    firing = db.one("SELECT 1 FROM alerts WHERE rule = 'low_rate' AND resolved IS NULL") is not None
+    if count >= (minimum + max(1, -(-minimum // 10)) if firing else minimum):
         return None
     return Alert("low_rate", f"{count} visits in the last hour (minimum {minimum})")
 
