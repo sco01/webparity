@@ -32,3 +32,29 @@ def test_retire_keeps_filed_candidates(tmp_path):
     assert nightly.step_retire({}, db, {})["candidates_gone"] == 2
     status = {r["signature"]: r["status"] for r in db.q("SELECT signature, status FROM candidates")}
     assert status == {"crash:a": "gone", "crash:b": "filed", "crash:c": "gone"}
+
+
+def test_prune_deletes_old_recordings_but_keeps_investigated_ones(tmp_path):
+    db = DB(tmp_path / "webparity.db")
+    db.x(
+        "INSERT INTO candidates (signature, first_seen, last_seen, sites, status)"
+        " VALUES ('crash:x', '', '', 1, 'investigating')"
+    )
+    visits = {"old": "2000-01-01 00:00:00", "kept": "2000-01-01 00:00:00", "new": "2999-01-01 00:00:00"}
+    for vid, started in visits.items():
+        path = tmp_path / vid
+        path.mkdir()
+        (path / "recording.warc.gz").write_bytes(b"x" * 10)
+        db.x(
+            "INSERT INTO visits (id, site, url, started, path, recording)"
+            " VALUES (?, 1, 'https://example.com/', ?, ?, 1)",
+            (vid, started, str(path)),
+        )
+    db.x("INSERT INTO findings (visit, site, signature, category) VALUES ('kept', 1, 'crash:x', 'error')")
+    result = nightly.step_prune({}, db, nightly._settings({}))
+    assert result["recordings_deleted"] == 1
+    assert not (tmp_path / "old" / "recording.warc.gz").exists()
+    assert (tmp_path / "kept" / "recording.warc.gz").exists() and (tmp_path / "new" / "recording.warc.gz").exists()
+    flags = {r["id"]: r["recording"] for r in db.q("SELECT id, recording FROM visits")}
+    assert flags == {"old": 0, "kept": 1, "new": 1}
+    assert nightly.step_prune({}, db, {"recording_days": 0})["recordings_deleted"] == 0

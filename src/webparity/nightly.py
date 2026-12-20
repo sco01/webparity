@@ -12,7 +12,10 @@ Steps, each recorded in the run summary and never stopping the chain unless the 
 6. ``retire``: candidates whose signature no longer appears in any site's latest visit become ``gone``; sites that
    failed three times become ``dead``.
 7. ``requeue``: candidate sites last visited more than ``nightly.recheck_days`` ago are queued again (new build).
-8. ``index``: write INDEX.md from the database.
+8. ``prune``: delete the recordings (``recording.warc.gz``) of visits older than ``nightly.recording_days`` (0: keep
+   them all), except visits with a finding of a candidate under investigation. A recording is 3-5 MB and the workers
+   keep 30 GB a day (2026-12-19: the disk filled up); the rest of the bundle stays.
+9. ``index``: write INDEX.md from the database.
 
 The workers pause during the quiet hours, so the chain gets the CPU.
 """
@@ -34,6 +37,7 @@ DEFAULTS = {
     "canary": [],  # extra pages besides the built-in ones: [{"url": ..., "expect": ["signature-prefix", ...]}]
     "regression_sites": [],
     "recheck_days": 7,
+    "recording_days": 10,
 }
 
 
@@ -204,6 +208,36 @@ def step_requeue(config, db, s):
     return {"candidates_requeued": n, "failed_requeued": failed}
 
 
+def step_prune(config, db, s):
+    days = int(s["recording_days"] or 0)
+    if days <= 0:
+        return {"recordings_deleted": 0, "note": "recording_days is 0: recordings are kept"}
+    from pathlib import Path
+
+    rows = db.q(
+        "SELECT id, path FROM visits WHERE recording = 1"
+        " AND started < strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime', ?)"
+        " AND id NOT IN (SELECT f.visit FROM findings f JOIN candidates c ON c.signature = f.signature"
+        " WHERE c.status = 'investigating')",
+        (f"-{days} days",),
+    )
+    deleted = freed = 0
+    for r in rows:
+        warc = Path(r["path"] or "") / "recording.warc.gz"
+        try:
+            size = warc.stat().st_size
+            warc.unlink()
+            deleted += 1
+            freed += size
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            log.warning("prune: %s: %s", warc, exc)
+            continue
+        db.x("UPDATE visits SET recording = 0 WHERE id = ?", (r["id"],))
+    return {"recordings_deleted": deleted, "gb_freed": round(freed / 1e9, 1)}
+
+
 def step_index(config, db, s):
     from pathlib import Path
 
@@ -221,6 +255,7 @@ STEPS = [
     ("verify", step_verify, False),
     ("retire", step_retire, False),
     ("requeue", step_requeue, False),
+    ("prune", step_prune, False),
     ("index", step_index, False),
 ]
 
@@ -242,7 +277,7 @@ def summary_text(db: DB, summary: dict) -> str:
     canary = summary.get("canary") or {}
     if "pages" in canary:
         lines.append(f"Canary: {canary['pages'] - len(canary.get('failed') or {})} of {canary['pages']} pages OK")
-    for step in ("regression", "verify", "watch", "retire", "requeue"):
+    for step in ("regression", "verify", "watch", "retire", "requeue", "prune"):
         result = summary.get(step)
         if isinstance(result, dict):
             short = {k: (len(v) if isinstance(v, (list, dict)) else v) for k, v in result.items() if k != "seconds"}
