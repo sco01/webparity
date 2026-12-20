@@ -56,6 +56,7 @@ nightly:
   build_command: ""           # run before the chain; empty if something else builds Ladybird
   recheck_days: 7             # requeue candidate sites last visited longer ago than this
   recording_days: 10          # delete visit recordings older than this (0: keep them all)
+  recordings_per_candidate: 5 # but keep the newest of each candidate under investigation
   # Canary pages: each must produce the listed signatures (prefixes), or the chain reports a broken detector
   canary: []
   #  - url: http://127.0.0.1:8000/canary/layout-missing.html

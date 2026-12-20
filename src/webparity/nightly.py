@@ -13,8 +13,8 @@ Steps, each recorded in the run summary and never stopping the chain unless the 
    failed three times become ``dead``.
 7. ``requeue``: candidate sites last visited more than ``nightly.recheck_days`` ago are queued again (new build).
 8. ``prune``: delete the recordings (``recording.warc.gz``) of visits older than ``nightly.recording_days`` (0: keep
-   them all), except visits with a finding of a candidate under investigation. A recording is 3-5 MB and the workers
-   keep 30 GB a day (2026-12-19: the disk filled up); the rest of the bundle stays.
+   them all), except the newest ``nightly.recordings_per_candidate`` of each candidate under investigation. A
+   recording is 3-5 MB and the workers keep 30 GB a day (2026-12-19: the disk filled up); the rest of the bundle stays.
 9. ``index``: write INDEX.md from the database.
 
 The workers pause during the quiet hours, so the chain gets the CPU.
@@ -38,6 +38,7 @@ DEFAULTS = {
     "regression_sites": [],
     "recheck_days": 7,
     "recording_days": 10,
+    "recordings_per_candidate": 5,
 }
 
 
@@ -214,15 +215,26 @@ def step_prune(config, db, s):
         return {"recordings_deleted": 0, "note": "recording_days is 0: recordings are kept"}
     from pathlib import Path
 
+    # Broad signatures (image-differs) are under investigation for weeks and appear on thousands of visits: keep a few
+    keep = {
+        r["visit"]
+        for r in db.q(
+            "SELECT visit FROM (SELECT f.visit,"
+            " ROW_NUMBER() OVER (PARTITION BY f.signature ORDER BY v.started DESC) AS n"
+            " FROM findings f JOIN candidates c ON c.signature = f.signature JOIN visits v ON v.id = f.visit"
+            " WHERE c.status = 'investigating' AND v.recording = 1) WHERE n <= ?",
+            (int(s["recordings_per_candidate"]),),
+        )
+    }
     rows = db.q(
         "SELECT id, path FROM visits WHERE recording = 1"
-        " AND started < strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime', ?)"
-        " AND id NOT IN (SELECT f.visit FROM findings f JOIN candidates c ON c.signature = f.signature"
-        " WHERE c.status = 'investigating')",
+        " AND started < strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime', ?)",
         (f"-{days} days",),
     )
     deleted = freed = 0
     for r in rows:
+        if r["id"] in keep:
+            continue
         warc = Path(r["path"] or "") / "recording.warc.gz"
         try:
             size = warc.stat().st_size

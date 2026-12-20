@@ -58,3 +58,27 @@ def test_prune_deletes_old_recordings_but_keeps_investigated_ones(tmp_path):
     flags = {r["id"]: r["recording"] for r in db.q("SELECT id, recording FROM visits")}
     assert flags == {"old": 0, "kept": 1, "new": 1}
     assert nightly.step_prune({}, db, {"recording_days": 0})["recordings_deleted"] == 0
+
+
+def test_prune_keeps_only_the_newest_recordings_of_an_investigated_candidate(tmp_path):
+    db = DB(tmp_path / "webparity.db")
+    db.x(
+        "INSERT INTO candidates (signature, first_seen, last_seen, sites, status)"
+        " VALUES ('image-differs', '', '', 9, 'investigating')"
+    )
+    for day in range(1, 9):
+        path = tmp_path / f"v{day}"
+        path.mkdir()
+        (path / "recording.warc.gz").write_bytes(b"x")
+        db.x(
+            "INSERT INTO visits (id, site, url, started, path, recording)"
+            " VALUES (?, 1, 'https://example.com/', ?, ?, 1)",
+            (f"v{day}", f"2000-01-0{day} 00:00:00", str(path)),
+        )
+        db.x(
+            "INSERT INTO findings (visit, site, signature, category) VALUES (?, 1, 'image-differs', 'error')",
+            (f"v{day}",),
+        )
+    assert nightly.step_prune({}, db, {"recording_days": 10, "recordings_per_candidate": 3})["recordings_deleted"] == 5
+    kept = sorted(r["id"] for r in db.q("SELECT id FROM visits WHERE recording = 1"))
+    assert kept == ["v6", "v7", "v8"]
