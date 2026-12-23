@@ -7,6 +7,7 @@ import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -38,6 +39,7 @@ def config(tmp_path):
     c = copy.deepcopy(DEFAULTS)
     c["data_dir"] = str(tmp_path)
     c["alerts"]["min_visits_per_hour"] = 10
+    c["alerts"]["min_free_gb"] = 0  # not this machine's disk
     c["worker"]["quiet_hours"] = ["01:00-02:30"]
     return c
 
@@ -390,3 +392,21 @@ def test_pushover_failure_is_not_raised(config, tmp_path):
     config["alerts"]["pushover"] = {"credentials": str(tmp_path / "missing.conf")}
     alerts.notify(config, [alerts.Alert("low_rate", "x")])
     alerts.send_text(config, "t", "m")
+
+
+def test_low_disk_fires_and_resolves_with_a_margin(config, db, monkeypatch):
+    free = {"gb": 100}
+    monkeypatch.setattr(alerts.shutil, "disk_usage", lambda path: SimpleNamespace(free=free["gb"] * 1e9))
+    config["alerts"]["min_free_gb"] = 60
+    assert alerts.check_disk(config, db, NOW) is None
+    free["gb"] = 59
+    alert = alerts.check_disk(config, db, NOW)
+    assert alert.rule == "low_disk" and "59 GB free" in alert.message
+    db.x("INSERT INTO alerts (rule, started, message) VALUES ('low_disk', ?, 'x')", (metrics.ts(NOW),))
+    free["gb"] = 63
+    assert alerts.check_disk(config, db, NOW) is not None  # above the minimum, but not by a tenth
+    free["gb"] = 67
+    assert alerts.check_disk(config, db, NOW) is None
+    config["alerts"]["min_free_gb"] = 0
+    free["gb"] = 1
+    assert alerts.check_disk(config, db, NOW) is None

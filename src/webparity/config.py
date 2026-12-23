@@ -67,6 +67,7 @@ DEFAULTS: dict[str, Any] = {
         "pushover": {"credentials": "", "app": "", "priority": 0},  # credentials: file with PUSHOVER_TOKEN/USER
         "min_visits_per_hour": 0,  # 0: off; set it to about two thirds of your usual rate
         "probe_endpoint": "",
+        "min_free_gb": 10,  # alert when the disk with the data has less free; 0: off
     },
     "github": {
         "repository": "LadybirdBrowser/ladybird",

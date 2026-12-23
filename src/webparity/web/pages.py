@@ -491,7 +491,7 @@ def screenshots(visit_id: str, directory: Path | None, step: str | None = None) 
             continue
         groups.setdefault(m.group(2), []).append((m.group(1), p.name))
     if not groups:
-        return '<p class="muted">No screenshots.</p>'
+        return '<p class="muted">No screenshots (none were taken, or they were deleted when the visit got old).</p>'
     order = ["load", "idle", "scroll", "mobile", "reload"]
     out = []
     for name in sorted(groups, key=lambda s: (order.index(s) if s in order else len(order), s)):

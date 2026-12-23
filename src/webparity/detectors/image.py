@@ -81,6 +81,9 @@ def comparison(bundle) -> dict:
     return c["image"]
 
 
+FROM_SCREENSHOTS = ("image-differs", "blank-page", "empty-iframe", "empty-canvas")
+
+
 def image_findings(bundle) -> list:
     c = cache(bundle)
     if "image_findings" in c:
@@ -146,6 +149,12 @@ def image_findings(bundle) -> list:
                 video=in_video,
             )
         )
+    if not bundle.has("ladybird-load.png"):
+        # A reanalysis after the nightly prune deleted the screenshots: what they showed then still holds
+        found = {f.signature for f in out}
+        for f in bundle.data.get("findings") or []:
+            if f["signature"] in FROM_SCREENSHOTS and f["signature"] not in found:
+                out.append(finding(f["signature"], f.get("text") or "", f["category"], **(f.get("data") or {})))
     return out
 
 

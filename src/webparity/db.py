@@ -169,6 +169,10 @@ MIGRATIONS: list[str] = [
     """
     ALTER TABLE sites ADD COLUMN not_before TEXT
     """,
+    # 7: 0 when the nightly prune has deleted the visit's screenshots
+    """
+    ALTER TABLE visits ADD COLUMN screenshots INTEGER NOT NULL DEFAULT 1
+    """,
 ]
 
 # A site's host: its domain up to the first "/" (sub pages are sites of their own, "host/path")

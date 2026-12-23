@@ -377,3 +377,22 @@ def test_old_process_names():
         "WebContent(1): see ladybird-rendering and ladybird-net-x"
     )
     assert parse_crash_report("Process: ladybird-render\nTermination signal: SIGSEGV\n")["process"] == "WebContent"
+
+
+def test_image_findings_survive_the_deletion_of_the_screenshots(tmp_path):
+    import shutil
+
+    from webparity.bundle import Bundle
+    from webparity.detectors import analyze
+
+    folder = tmp_path / "visit"
+    shutil.copytree(Path(__file__).parent / "fixtures" / "detectors" / "image" / "image-differs", folder)
+    bundle = Bundle.load(folder)
+    bundle.data["findings"] = [f.to_dict() for f in analyze(bundle, only=["image"])]
+    bundle.save()
+    before = [(f["signature"], f["category"], f["data"]) for f in bundle.data["findings"]]
+    assert "image-differs" in {s for s, _, _ in before}
+    for png in folder.glob("*.png"):
+        png.unlink()
+    after = [(f.signature, f.category, f.data) for f in analyze(Bundle.load(folder), only=["image"])]
+    assert after == before

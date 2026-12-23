@@ -41,6 +41,7 @@ alerts:
   # Alert when fewer visits than this finished in the last hour; 0 turns it off. One stack does about 60-100 an
   # hour, so about two thirds of your usual rate (for example 50 per stack) catches a stalled worker.
   min_visits_per_hour: 0
+  min_free_gb: 10             # alert when the disk with data_dir has less free than this; 0 turns it off
   probe_endpoint: ""          # default: the WebDriver endpoints
 
 github:
@@ -57,6 +58,8 @@ nightly:
   recheck_days: 7             # requeue candidate sites last visited longer ago than this
   recording_days: 10          # delete visit recordings older than this (0: keep them all)
   recordings_per_candidate: 5 # but keep the newest of each candidate under investigation
+  screenshot_days: 10         # delete screenshots older than this, except of visits with a known difference or a
+                              # candidate that is new, investigated, filed or known (0: keep them all)
   # Canary pages: each must produce the listed signatures (prefixes), or the chain reports a broken detector
   canary: []
   #  - url: http://127.0.0.1:8000/canary/layout-missing.html

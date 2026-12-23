@@ -51,7 +51,7 @@ def test_prune_deletes_old_recordings_but_keeps_investigated_ones(tmp_path):
             (vid, started, str(path)),
         )
     db.x("INSERT INTO findings (visit, site, signature, category) VALUES ('kept', 1, 'crash:x', 'error')")
-    result = nightly.step_prune({}, db, nightly._settings({}))
+    result = nightly.step_prune({"data_dir": str(tmp_path)}, db, nightly._settings({}))
     assert result["recordings_deleted"] == 1
     assert not (tmp_path / "old" / "recording.warc.gz").exists()
     assert (tmp_path / "kept" / "recording.warc.gz").exists() and (tmp_path / "new" / "recording.warc.gz").exists()
@@ -82,3 +82,51 @@ def test_prune_keeps_only_the_newest_recordings_of_an_investigated_candidate(tmp
     assert nightly.step_prune({}, db, {"recording_days": 10, "recordings_per_candidate": 3})["recordings_deleted"] == 5
     kept = sorted(r["id"] for r in db.q("SELECT id FROM visits WHERE recording = 1"))
     assert kept == ["v6", "v7", "v8"]
+
+
+def test_prune_deletes_old_screenshots_except_those_still_needed(tmp_path):
+    db = DB(tmp_path / "webparity.db")
+    for status in ("new", "investigating", "filed", "known", "gone", "dismissed", "fixed"):
+        db.x(
+            "INSERT INTO candidates (signature, first_seen, last_seen, sites, status) VALUES (?, '', '', 1, ?)",
+            (f"sig:{status}", status),
+        )
+
+    def visit(name, started="2000-01-01 00:00:00", signature=None, known=None, source="webparity", root="visits"):
+        path = tmp_path / root / name
+        path.mkdir(parents=True)
+        for f in ("ladybird-load.png", "chromium-mobile.png", "visit.json", "ladybird-dom.html.gz"):
+            (path / f).write_bytes(b"x" * 10)
+        db.x(
+            "INSERT INTO visits (id, site, url, started, path, source) VALUES (?, 1, 'https://example.com/', ?, ?, ?)",
+            (name, started, str(path), source),
+        )
+        if signature:
+            db.x(
+                "INSERT INTO findings (visit, site, signature, category, known) VALUES (?, 1, ?, 'error', ?)",
+                (name, signature, known),
+            )
+
+    visit("clean")
+    visit("recent", started="2999-01-01 00:00:00")
+    visit("imported", source="old")
+    visit("elsewhere", root="other")
+    visit("known-difference", signature="sig:gone", known="some known difference")
+    visit("info", signature="no-candidate")
+    for status in ("new", "investigating", "filed", "known", "gone", "dismissed", "fixed"):
+        visit(status, signature=f"sig:{status}")
+    # A visit with one finding that is over and one that is not
+    db.x("INSERT INTO findings (visit, site, signature, category) VALUES ('filed', 1, 'sig:gone', 'error')")
+    everything = set(tmp_path.glob("*/*/*"))
+    config, gone = {"data_dir": str(tmp_path)}, {"clean", "info", "gone", "dismissed", "fixed"}
+
+    dry = nightly.prune_screenshots(config, db, 10, dry_run=True)
+    assert dry["screenshot_visits"] == 5 and dry["screenshots_deleted"] == 10
+    assert set(tmp_path.glob("*/*/*")) == everything
+    result = nightly.step_prune(config, db, nightly._settings({}))
+    assert result["screenshot_visits"] == 5 and result["screenshots_deleted"] == 10
+    deleted = everything - set(tmp_path.glob("*/*/*"))
+    assert {p.parent.name for p in deleted} == gone and {p.suffix for p in deleted} == {".png"}
+    assert {r["id"] for r in db.q("SELECT id FROM visits WHERE screenshots = 0")} == gone
+    assert nightly.step_prune(config, db, nightly._settings({}))["screenshot_visits"] == 0
+    assert nightly.prune_screenshots(config, db, 0)["screenshot_visits"] == 0

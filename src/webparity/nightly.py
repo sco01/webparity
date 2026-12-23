@@ -15,6 +15,9 @@ Steps, each recorded in the run summary and never stopping the chain unless the 
 8. ``prune``: delete the recordings (``recording.warc.gz``) of visits older than ``nightly.recording_days`` (0: keep
    them all), except the newest ``nightly.recordings_per_candidate`` of each candidate under investigation. A
    recording is 3-5 MB and the workers keep 30 GB a day (2026-12-19: the disk filled up); the rest of the bundle stays.
+   Also delete the screenshots of visits older than ``nightly.screenshot_days`` (0: keep them all), except those of
+   visits with a known difference or a candidate that is new, investigated, filed or known (2026-12-23: 360 GB of
+   screenshots after a month, 13 GB more a day).
 9. ``index``: write INDEX.md from the database.
 
 The workers pause during the quiet hours, so the chain gets the CPU.
@@ -39,6 +42,7 @@ DEFAULTS = {
     "recheck_days": 7,
     "recording_days": 10,
     "recordings_per_candidate": 5,
+    "screenshot_days": 10,
 }
 
 
@@ -209,7 +213,61 @@ def step_requeue(config, db, s):
     return {"candidates_requeued": n, "failed_requeued": failed}
 
 
+def prune_screenshots(config, db, days: int, dry_run: bool = False) -> dict:
+    """Deletes the screenshots of webparity's own visits older than ``days``, except those still needed."""
+    from pathlib import Path
+
+    if days <= 0:
+        return {"screenshot_visits": 0, "note": "screenshot_days is 0: screenshots are kept"}
+    root = Path(config["data_dir"]).resolve() / "visits"
+    rows = db.q(
+        "SELECT id, path FROM visits v WHERE source = 'webparity' AND screenshots = 1"
+        " AND started < strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime', ?)"
+        " AND id NOT IN (SELECT f.visit FROM findings f LEFT JOIN candidates c ON c.signature = f.signature"
+        " WHERE f.known IS NOT NULL OR c.status IN ('new', 'investigating', 'filed', 'known', 'fixed?'))",
+        (f"-{days} days",),
+    )
+    visits = files = freed = 0
+    done: list[str] = []
+
+    def mark() -> None:  # in batches: the first run covers a month of visits, and the workers use the database too
+        if done and not dry_run:
+            with db.tx():
+                for visit in done:
+                    db.x("UPDATE visits SET screenshots = 0 WHERE id = ?", (visit,))
+        done.clear()
+
+    for r in rows:
+        folder = Path(r["path"] or "")
+        if root not in folder.resolve().parents:
+            log.warning("prune: %s is not in %s", folder, root)
+            continue
+        try:
+            for png in folder.glob("*.png"):
+                size = png.stat().st_size
+                if not dry_run:
+                    png.unlink()
+                files += 1
+                freed += size
+        except OSError as exc:
+            log.warning("prune: %s: %s", folder, exc)
+            continue
+        visits += 1
+        done.append(r["id"])
+        if len(done) >= 500:
+            mark()
+    mark()
+    return {"screenshot_visits": visits, "screenshots_deleted": files, "screenshot_gb_freed": round(freed / 1e9, 1)}
+
+
 def step_prune(config, db, s):
+    return {
+        **prune_recordings(db, s),
+        **prune_screenshots(config, db, int(s.get("screenshot_days") or 0)),
+    }
+
+
+def prune_recordings(db, s) -> dict:
     days = int(s["recording_days"] or 0)
     if days <= 0:
         return {"recordings_deleted": 0, "note": "recording_days is 0: recordings are kept"}

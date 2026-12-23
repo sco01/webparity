@@ -16,6 +16,9 @@ Rules (each fires at most one alert at a time):
     is empty) does not answer ``GET /status`` within 5 seconds, twice in a row 5 seconds apart. The worker starts a
     new Ladybird WebDriver for every visit, so one refused connection is often just the gap between two visits
     (2026-11-24: three one-minute alerts in 30 hours, each a second after a visit ended).
+``low_disk``
+    The disk with ``data_dir`` has less than ``alerts.min_free_gb`` GB free (once firing, it resolves only a tenth
+    above it).
 
 Channels: ``alerts.webhook`` gets a POST with JSON ``{rule, state, message, time}`` (state ``firing`` or
 ``resolved``); ``alerts.email`` (``to``, ``from``, ``smtp`` as ``host:port``) gets a plain text mail;
@@ -29,6 +32,7 @@ from __future__ import annotations
 
 import json
 import logging
+import shutil
 import smtplib
 import threading
 import time
@@ -44,7 +48,7 @@ from webparity import metrics
 
 log = logging.getLogger(__name__)
 
-RULES = ("low_rate", "nightly_failed", "probe_down")
+RULES = ("low_rate", "nightly_failed", "probe_down", "low_disk")
 NIGHTLY_MAX_AGE = 26 * 3600
 NIGHTLY_HUNG = 6 * 3600
 PROBE_TIMEOUT = 5.0
@@ -136,6 +140,17 @@ def check_low_rate(config: dict, db, now: float) -> Alert | None:
     return Alert("low_rate", f"{count} visits in the last hour (minimum {minimum})")
 
 
+def check_disk(config: dict, db, now: float) -> Alert | None:
+    minimum = float((config.get("alerts") or {}).get("min_free_gb") or 0)
+    if minimum <= 0 or not config.get("data_dir"):
+        return None
+    free = shutil.disk_usage(config["data_dir"]).free / 1e9
+    firing = db.one("SELECT 1 FROM alerts WHERE rule = 'low_disk' AND resolved IS NULL") is not None
+    if free >= (minimum * 1.1 if firing else minimum):
+        return None
+    return Alert("low_disk", f"{free:.0f} GB free on the disk with the data (minimum {minimum:g})")
+
+
 def check_nightly(config: dict, db, now: float) -> Alert | None:
     latest = metrics.latest_nightly(db)
     if latest is not None and latest["status"] not in ("ok", "running"):
@@ -206,7 +221,7 @@ def evaluate(config: dict, db, now: float | None = None, prober: Callable[[str],
     """The alerts firing now."""
     now = time.time() if now is None else now
     out = []
-    for check in (check_low_rate, check_nightly):
+    for check in (check_low_rate, check_nightly, check_disk):
         alert = check(config, db, now)
         if alert:
             out.append(alert)
