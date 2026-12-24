@@ -64,6 +64,43 @@ def test_a_webdriver_that_does_not_come_back_is_an_error(ladybird, tmp_path):
         bidi.fresh_ladybird_profile("http://wd", str(tmp_path), timeout=0.5)
 
 
+def end_with(monkeypatch, error):
+    """Ends a session whose DELETE fails with ``error``; returns the arguments of the restarts it asked for."""
+    restarts = []
+
+    def webdriver(base, method, path, body=None, timeout=90):
+        assert (method, path) == ("DELETE", "/session/ours")
+        if error:
+            raise error
+
+    monkeypatch.setattr(bidi, "webdriver", webdriver)
+    monkeypatch.setattr(bidi, "fresh_ladybird_profile", lambda base, **kw: restarts.append(kw) or True)
+    bidi.end_ladybird_session("http://wd", "ours")
+    return restarts
+
+
+def test_a_session_that_cannot_be_ended_restarts_the_webdriver(monkeypatch):
+    assert end_with(monkeypatch, TimeoutError("timed out")) == [{"force": True}]
+
+
+def test_a_session_that_ends_or_is_gone_restarts_nothing(monkeypatch):
+    assert end_with(monkeypatch, None) == []
+    assert end_with(monkeypatch, bidi.BidiError("DELETE /session/ours: Invalid session id")) == []
+
+
+def test_force_restarts_a_busy_webdriver(ladybird, tmp_path, monkeypatch):
+    fake = ladybird(ready=False)
+    real_kill = fake.kill
+
+    def kill(pid, sig):
+        real_kill(pid, sig)
+        fake.ready = True  # the new WebDriver has no session
+
+    monkeypatch.setattr(bidi.os, "kill", kill)
+    assert bidi.fresh_ladybird_profile("http://wd", str(tmp_path), timeout=5, force=True)
+    assert fake.signals == 1
+
+
 class FakeFirefoxClient:
     def __init__(self, url, timeout=30):
         self.calls = []

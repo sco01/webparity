@@ -65,7 +65,7 @@ class Browsers:
     def end_left_over(self) -> None:
         import json
 
-        from webparity.bidi import webdriver
+        from webparity.bidi import end_ladybird_session, webdriver
 
         try:
             left = json.loads(self.session_file.read_text())
@@ -73,7 +73,10 @@ class Browsers:
             return
         for name, (base, session_id) in left.items():
             try:
-                webdriver(base, "DELETE", f"/session/{session_id}", timeout=30)
+                if name == "ladybird":
+                    end_ladybird_session(base, session_id, timeout=30)
+                else:
+                    webdriver(base, "DELETE", f"/session/{session_id}", timeout=30)
                 log.info("ended a %s session left behind (%s)", name, session_id)
             except Exception:
                 pass

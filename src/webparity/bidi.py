@@ -193,12 +193,13 @@ def _is_supervisor(pid: int) -> bool:
         return False
 
 
-def fresh_ladybird_profile(base: str, run_dir: str = LADYBIRD_RUN, timeout: float = 60) -> bool:
+def fresh_ladybird_profile(base: str, run_dir: str = LADYBIRD_RUN, timeout: float = 60, force: bool = False) -> bool:
     """Has the ladybird container restart its WebDriver on an empty profile; True when it did.
 
     Ladybird's WebDriver shares one profile (cookies, storage, HSTS, the HTTP cache) between all its sessions, and has
     no BiDi commands to clear it, so the container's start script does it on SIGUSR1 (see images/ladybird/start.sh).
-    Nothing happens without that script (an older container, or outside its PID namespace) or while a session runs.
+    Nothing happens without that script (an older container, or outside its PID namespace) or while a session runs,
+    unless ``force`` is set: that is for a session of our own that could not be ended (see ``end_ladybird_session``).
     """
     run = Path(run_dir)
     try:
@@ -208,7 +209,7 @@ def fresh_ladybird_profile(base: str, run_dir: str = LADYBIRD_RUN, timeout: floa
     if not _is_supervisor(pid):
         return False
     try:
-        if not webdriver(base, "GET", "/status", timeout=10).get("ready"):
+        if not force and not webdriver(base, "GET", "/status", timeout=10).get("ready"):
             return False  # a session is running (another client's): leave it alone
     except Exception:
         return False
@@ -233,6 +234,22 @@ def fresh_ladybird_profile(base: str, run_dir: str = LADYBIRD_RUN, timeout: floa
         except Exception:
             pass
     raise BidiError("ladybird: the WebDriver did not come back on a fresh profile")
+
+
+def end_ladybird_session(base: str, session_id: str, timeout: float = 90) -> None:
+    """Ends a Ladybird session of ours; when the WebDriver can't, has it restarted.
+
+    Classic commands of a session wait for each other: while a page keeps the renderer busy and an earlier command has
+    no answer, DELETE has none either, and the WebDriver, which allows one session at a time, refuses every new one until
+    the page is done (2026-12-24: two pages stopped a worker for two hours).
+    """
+    try:
+        webdriver(base, "DELETE", f"/session/{session_id}", timeout=timeout)
+    except (BidiError, OSError) as exc:
+        if "invalid session id" in str(exc).lower():
+            return  # already gone; a session that runs now is another client's
+        if not fresh_ladybird_profile(base, force=True):
+            raise
 
 
 class Session:
@@ -270,9 +287,14 @@ class Session:
         if not ws_url:
             raise BidiError(f"{name}: the session has no webSocketUrl")
         session_id = value["sessionId"]
-        return cls(
-            name, BidiClient(ws_url), lambda: webdriver(base, "DELETE", f"/session/{session_id}"), (base, session_id)
-        )
+
+        def end() -> None:
+            if name == "ladybird":
+                end_ladybird_session(base, session_id)
+            else:
+                webdriver(base, "DELETE", f"/session/{session_id}")
+
+        return cls(name, BidiClient(ws_url), end, (base, session_id))
 
     @classmethod
     def ladybird(cls, base: str, fresh: bool = True) -> Session:
