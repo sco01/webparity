@@ -24,6 +24,8 @@
   script errors, navigations) are written to `events.jsonl` tagged with step, browser and frame.
 - **The proxy** records every request and response of the visit into a WARC file. It is the source of truth for
   network traffic (BiDi network events are incomplete in Ladybird and Chromium), and it can replay a visit offline.
+  Video and audio over 1 MB are passed on as they arrive, since a page's load event waits for a video's metadata. A
+  recording has the parts of them that the browsers read before the visit ended, and a replay ends the video there.
 
 ## Analysis
 
