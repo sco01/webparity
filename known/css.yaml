@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: BSD-2-Clause
 
 - id: semicolon-selector-in-top-level-media-split
   issue: "#16929"

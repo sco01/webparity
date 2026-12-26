@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: BSD-2-Clause
 """The proxy addon passes video and audio on as they arrive. mitmproxy and warcio are only in the proxy's image, so the
 modules are stubbed and the recorder's writing is replaced."""
 

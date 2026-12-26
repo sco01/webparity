@@ -240,8 +240,8 @@ def end_ladybird_session(base: str, session_id: str, timeout: float = 90) -> Non
     """Ends a Ladybird session of ours; when the WebDriver can't, has it restarted.
 
     Classic commands of a session wait for each other: while a page keeps the renderer busy and an earlier command has
-    no answer, DELETE has none either, and the WebDriver, which allows one session at a time, refuses every new one until
-    the page is done (2026-12-24: two pages stopped a worker for two hours).
+    no answer, DELETE has none either, and the WebDriver, which allows one session at a time, refuses every new one
+    until the page is done (2026-12-24: two pages stopped a worker for two hours).
     """
     try:
         webdriver(base, "DELETE", f"/session/{session_id}", timeout=timeout)
