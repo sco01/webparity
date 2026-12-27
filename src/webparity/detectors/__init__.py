@@ -149,17 +149,22 @@ def server_refused(bundle) -> bool:
     return False
 
 
+def located_crash(finding: Finding) -> bool:
+    return finding.signature.startswith(("crash:", "security:")) and finding.signature != "crash:unknown location"
+
+
 def proxy_errors(bundle, findings: list[Finding]) -> None:
     """When the proxy answered requests with its own 502 (the server closed or reset the connection), a browser lost
     resources the other one got, so the visit's error findings aren't evidence: they are marked, and the worker queues
-    the site again."""
+    the site again. A crash with a location is a bug whatever the network did, so it is never marked (2026-12-27: a new
+    crash was hidden this way in all three visits that had it)."""
     errors = upstream_errors(bundle)
     if not errors and server_refused(bundle):
         errors = [e for e in bundle.data.get("proxy_upstream_errors") or [] if REFUSED.search(e.get("error") or "")]
     if not errors:
         return
     for f in findings:
-        if f.category == ERROR and not f.known:
+        if f.category == ERROR and not f.known and not located_crash(f):
             f.known = PROXY_KNOWN
     per_browser: dict[str, int] = {}
     for e in errors:

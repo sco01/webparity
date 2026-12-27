@@ -296,6 +296,18 @@ def test_private_resources_are_skipped_only_on_public_pages():
     assert not skip("https://example.org/a.js", "https://example.org/")
 
 
+def test_proxy_upstream_errors_do_not_hide_crashes():
+    from types import SimpleNamespace
+
+    from webparity.detectors import PROXY_KNOWN, proxy_errors
+
+    lost = {"url": "https://a.example/style.css", "error": "server closed connection", "user_agent": "Ladybird/1.0"}
+    signatures = ["crash:VERIFY !m_busy @ Heap.h", "security:VERIFY !m_busy @ Heap.h", "crash:unknown location"]
+    findings = [Finding(s, "error", "t") for s in signatures]
+    proxy_errors(SimpleNamespace(data={"proxy_upstream_errors": [lost]}), findings)
+    assert [f.known for f in findings[:3]] == [None, None, PROXY_KNOWN]
+
+
 def test_a_server_refusing_connections_makes_the_visit_unreliable():
     from types import SimpleNamespace
 
