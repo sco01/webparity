@@ -200,3 +200,13 @@
   fixed: "ca94dbd4cfe"
   text: "VERIFY LayoutOutOfDate in EventHandler::update_cursor on a mouse move after a wheel scroll"
   prefix: ["crash:VERIFY staleness != KnownLayoutStaleness::LayoutOutOfDate @ Node.cpp"]
+
+# 2026-12-28: a MutationObserver removes a slowly loading iframe as soon as the parser has inserted it (CookieYes does,
+# with Vimeo and YouTube frames). When the frame's navigable is collected, dropping its load event delayer allocates a
+# GC function during the collection. The VERIFY is the same for any such allocation, so Ladybird's stack decides.
+# Seen on doubleeracing.com and wakeboardingmag.com.
+- id: iframe-load-delay-finalized-in-gc
+  issue: "#20742"
+  text: "an iframe removed while it loads crashes when it is garbage collected (VERIFY !m_collecting_garbage)"
+  prefix: ["crash:VERIFY !m_collecting_garbage @ Heap.h", "security:VERIFY !m_collecting_garbage @ Heap.h"]
+  log: "rust_html_finalize_local_navigable"
