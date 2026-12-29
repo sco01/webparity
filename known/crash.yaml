@@ -207,6 +207,7 @@
 # Seen on doubleeracing.com and wakeboardingmag.com.
 - id: iframe-load-delay-finalized-in-gc
   issue: "#20742"
+  fixed: "833d4887a46"
   text: "an iframe removed while it loads crashes when it is garbage collected (VERIFY !m_collecting_garbage)"
   prefix: ["crash:VERIFY !m_collecting_garbage @ Heap.h", "security:VERIFY !m_collecting_garbage @ Heap.h"]
   log: "rust_html_finalize_local_navigable"
