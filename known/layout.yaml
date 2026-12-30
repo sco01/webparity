@@ -979,6 +979,7 @@
 # text right before and after it, in a paragraph whose text runs past the viewport's right edge.
 - id: out-of-flow-box-inside-word
   issue: "#15632"
+  fixed: "36a81d627a3"
   text: "an absolutely positioned box or float inside a word → the line doesn't break before the word and overflows"
   prefix: ["mobile-overflow", "overflow", "mobile-layout:", "layout:"]
   run_in: ladybird
