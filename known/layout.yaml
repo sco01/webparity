@@ -1030,6 +1030,7 @@
 # document scrolls sideways.
 - id: prewrap-hanging-spaces-overflow
   issue: "#15635"
+  fixed: "bf1a28ac3fa"
   text: "white space hanging at the end of a pre-wrap line adds to the scrollable overflow → sideways scrolling"
   prefix: ["mobile-overflow", "overflow"]
   run_in: ladybird
